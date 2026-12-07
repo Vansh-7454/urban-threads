@@ -5,16 +5,12 @@ import {
   ArrowRight,
   BadgeCheck,
   BookOpen,
-  Headphones,
   Layers,
   Palette,
-  RefreshCw,
-  ShieldCheck,
   Shirt,
   ShoppingBag,
   Sparkles,
   Star,
-  Truck,
 } from "lucide-react";
 import { fetchHomepageCatalog } from "@/lib/services/storefront";
 import { getActiveStorefrontCampaigns } from "@/lib/services/campaigns";
@@ -761,74 +757,7 @@ export default async function StoreHomePage() {
         <RecentlyViewed />
       </div>
 
-      {/* 13. Shopping Benefits Bar (Vibrant Colourful Icon Tiles) */}
-      <section
-        aria-label="Store Benefits"
-        className="border-t border-[#DCEEF9] bg-gradient-to-r from-[#E8F5FC]/70 via-[#FFF5C7]/45 to-[#FCE7E8]/60"
-      >
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 py-9 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
-          <div className="flex items-center gap-3.5 rounded-2xl border-2 border-[#BDE3FA] bg-white p-4 shadow-xs">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#2399DC] text-white shadow-xs">
-              <Truck className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-xs font-extrabold text-[#242424] uppercase">
-                Free Shipping
-              </p>
-              <p className="text-xs text-[#525252]">
-                On orders over {formatINR(settings.freeShippingThreshold)}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3.5 rounded-2xl border-2 border-[#FFE373] bg-white p-4 shadow-xs">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FFD52E] text-[#242424] shadow-xs">
-              <RefreshCw className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-xs font-extrabold text-[#242424] uppercase">
-                Easy Returns
-              </p>
-              <p className="text-xs text-[#525252]">
-                Hassle-free 7-day return &amp; exchange flow
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3.5 rounded-2xl border-2 border-[#FAC1C4] bg-white p-4 shadow-xs">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EF3D45] text-white shadow-xs">
-              <ShieldCheck className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-xs font-extrabold text-[#242424] uppercase">
-                Verified Checkout
-              </p>
-              <p className="text-xs text-[#525252]">
-                Cash on Delivery available pan-India
-              </p>
-            </div>
-          </div>
-
-          <Link
-            href="/support"
-            className="flex items-center gap-3.5 rounded-2xl border-2 border-[#A7F3D0] bg-white p-4 shadow-xs transition-transform hover:-translate-y-0.5 hover:border-[#10B981]"
-          >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#10B981] text-white shadow-xs">
-              <Headphones className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-xs font-extrabold text-[#242424] uppercase">
-                Customer Care
-              </p>
-              <p className="text-xs text-[#525252]">
-                Dedicated order &amp; sizing assistance
-              </p>
-            </div>
-          </Link>
-        </div>
-      </section>
-
-      {/* 14. Newsletter Banner */}
+      {/* 13. Newsletter Banner */}
       <NewsletterSection />
     </div>
   );
