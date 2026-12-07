@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
+import { AlertCircle, Check, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/auth-context";
@@ -26,9 +26,34 @@ interface RegisterFormProps {
   nextPath?: string;
 }
 
+const ALLOWED_CONTROL_KEYS = new Set([
+  "Backspace",
+  "Delete",
+  "Tab",
+  "Escape",
+  "Enter",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  "Home",
+  "End",
+]);
+
+function getPasswordChecks(pwd: string) {
+  return [
+    { label: "8+ chars", met: pwd.length >= 8 && pwd.length <= 72 },
+    { label: "Uppercase", met: /[A-Z]/.test(pwd) },
+    { label: "Lowercase", met: /[a-z]/.test(pwd) },
+    { label: "Number", met: /\d/.test(pwd) },
+    { label: "Special (@#!$)", met: /[^A-Za-z0-9\s]/.test(pwd) },
+    { label: "No spaces", met: pwd.length > 0 && !/\s/.test(pwd) },
+  ];
+}
+
 export function RegisterForm({ nextPath = "/account" }: RegisterFormProps) {
   const router = useRouter();
-  const { setUser } = useAuth();
+  const { user: currentUser, setUser } = useAuth();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -47,9 +72,104 @@ export function RegisterForm({ nextPath = "/account" }: RegisterFormProps) {
       ? `/login?next=${encodeURIComponent(nextPath)}`
       : "/login";
 
+  const passwordChecks = getPasswordChecks(password);
+  const isPhoneValid = /^[6-9]\d{9}$/.test(phone) && !/^(\d)\1{9}$/.test(phone);
+
   function clearError(field: RegisterField) {
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
+    }
+  }
+
+  function setFieldError(field: RegisterField, message: string | undefined) {
+    setErrors((prev) => ({ ...prev, [field]: message }));
+  }
+
+  function validateSingleField(field: RegisterField) {
+    const parsed = registerCustomerSchema.safeParse({
+      firstName,
+      lastName,
+      email,
+      phone,
+      password,
+      confirmPassword,
+      acceptTerms,
+    });
+
+    if (parsed.success) {
+      clearError(field);
+      return;
+    }
+
+    const issue = parsed.error.issues.find((item) => item.path[0] === field);
+    setFieldError(field, issue?.message);
+  }
+
+  function handlePhoneKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (
+      ALLOWED_CONTROL_KEYS.has(event.key) ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    if (!/^\d$/.test(event.key)) {
+      event.preventDefault();
+      setFieldError(
+        "phone",
+        "Only numeric digits (0–9) are allowed — alphabets and symbols are not permitted.",
+      );
+    }
+  }
+
+  function handlePhoneChange(rawValue: string) {
+    const hadNonDigits = /\D/.test(rawValue);
+    const digitsOnly = rawValue.replace(/\D/g, "").slice(0, 10);
+    setPhone(digitsOnly);
+
+    if (hadNonDigits) {
+      setFieldError(
+        "phone",
+        "Only numeric digits (0–9) are allowed — alphabets and symbols were removed.",
+      );
+      return;
+    }
+
+    if (digitsOnly.length > 0 && !/^[6-9]/.test(digitsOnly)) {
+      setFieldError(
+        "phone",
+        "Indian mobile number must start with 6, 7, 8, or 9.",
+      );
+      return;
+    }
+
+    if (digitsOnly.length === 10 && /^(\d)\1{9}$/.test(digitsOnly)) {
+      setFieldError(
+        "phone",
+        "Please enter a valid mobile number (all repeated digits are not allowed).",
+      );
+      return;
+    }
+
+    clearError("phone");
+  }
+
+  function handleNameChange(
+    field: "firstName" | "lastName",
+    rawValue: string,
+    setter: (v: string) => void,
+  ) {
+    const cleaned = rawValue.replace(/[^A-Za-z '\-]/g, "");
+    setter(cleaned);
+    if (cleaned !== rawValue) {
+      setFieldError(
+        field,
+        "Only letters, spaces, hyphens, or apostrophes are allowed.",
+      );
+    } else {
+      clearError(field);
     }
   }
 
@@ -124,8 +244,16 @@ export function RegisterForm({ nextPath = "/account" }: RegisterFormProps) {
       }
 
       setUser(payload.data.user);
-      router.push(nextPath);
-      router.refresh();
+      const safeDestination =
+        nextPath.startsWith("/admin") || nextPath.startsWith("/platform")
+          ? "/account"
+          : nextPath;
+      if (currentUser) {
+        window.location.assign(safeDestination);
+      } else {
+        router.replace(safeDestination);
+        router.refresh();
+      }
     } catch {
       setFormError(
         "Unable to reach the server. Please check your connection and try again.",
@@ -166,12 +294,13 @@ export function RegisterForm({ nextPath = "/account" }: RegisterFormProps) {
             name="firstName"
             autoComplete="given-name"
             placeholder="Ananya"
+            maxLength={50}
             disabled={submitting}
             value={firstName}
-            onChange={(e) => {
-              setFirstName(e.target.value);
-              clearError("firstName");
-            }}
+            onChange={(e) =>
+              handleNameChange("firstName", e.target.value, setFirstName)
+            }
+            onBlur={() => validateSingleField("firstName")}
             error={errors.firstName}
           />
 
@@ -180,12 +309,13 @@ export function RegisterForm({ nextPath = "/account" }: RegisterFormProps) {
             name="lastName"
             autoComplete="family-name"
             placeholder="Deshmukh"
+            maxLength={50}
             disabled={submitting}
             value={lastName}
-            onChange={(e) => {
-              setLastName(e.target.value);
-              clearError("lastName");
-            }}
+            onChange={(e) =>
+              handleNameChange("lastName", e.target.value, setLastName)
+            }
+            onBlur={() => validateSingleField("lastName")}
             error={errors.lastName}
           />
         </div>
@@ -196,31 +326,75 @@ export function RegisterForm({ nextPath = "/account" }: RegisterFormProps) {
           type="email"
           autoComplete="email"
           placeholder="you@example.in"
+          maxLength={254}
           disabled={submitting}
           value={email}
           onChange={(e) => {
-            setEmail(e.target.value);
+            setEmail(e.target.value.replace(/\s+/g, ""));
             clearError("email");
           }}
+          onBlur={() => validateSingleField("email")}
           error={errors.email}
         />
 
-        <Input
-          label="Mobile Number (India)"
-          name="phone"
-          type="tel"
-          inputMode="numeric"
-          maxLength={10}
-          autoComplete="tel-national"
-          placeholder="10-digit Indian mobile number"
-          disabled={submitting}
-          value={phone}
-          onChange={(e) => {
-            setPhone(e.target.value.replace(/\D/g, ""));
-            clearError("phone");
-          }}
-          error={errors.phone}
-        />
+        <div>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label
+              htmlFor="register-phone"
+              className="block text-xs font-semibold tracking-[0.1em] text-plum uppercase"
+            >
+              Mobile Number (India)
+            </label>
+            <span
+              className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
+                isPhoneValid
+                  ? "text-emerald-600"
+                  : phone.length > 0
+                    ? "text-charcoal/65"
+                    : "text-charcoal/45"
+              }`}
+            >
+              {isPhoneValid ? <Check className="h-3 w-3" /> : null}
+              {phone.length}/10 digits
+            </span>
+          </div>
+          <div className="relative flex items-center">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 rounded-md bg-peach px-2 py-1 text-xs font-semibold text-aubergine"
+            >
+              +91
+            </span>
+            <input
+              id="register-phone"
+              name="phone"
+              type="tel"
+              inputMode="numeric"
+              pattern="[6-9][0-9]{9}"
+              maxLength={10}
+              autoComplete="tel-national"
+              placeholder="9876543210"
+              disabled={submitting}
+              value={phone}
+              onKeyDown={handlePhoneKeyDown}
+              onChange={(e) => handlePhoneChange(e.target.value)}
+              onBlur={() => validateSingleField("phone")}
+              aria-invalid={errors.phone ? "true" : undefined}
+              className={`w-full rounded-xl border bg-ivory py-3 pr-4 pl-16 text-sm text-charcoal placeholder:text-charcoal/45 transition-colors focus:border-plum focus:outline-none disabled:opacity-60 ${
+                errors.phone ? "border-error" : "border-blush/75"
+              }`}
+            />
+          </div>
+          {errors.phone ? (
+            <p className="mt-1.5 text-xs font-medium text-error">
+              {errors.phone}
+            </p>
+          ) : (
+            <p className="mt-1.5 text-xs text-charcoal/60">
+              10 numeric digits only, starting with 6, 7, 8, or 9. One unique number per account.
+            </p>
+          )}
+        </div>
 
         <div>
           <label
@@ -235,13 +409,15 @@ export function RegisterForm({ nextPath = "/account" }: RegisterFormProps) {
               name="password"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
-              placeholder="At least 8 characters with letters & numbers"
+              placeholder="Min 8 chars, A–Z, a–z, 0–9 & symbol"
+              maxLength={72}
               disabled={submitting}
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
                 clearError("password");
               }}
+              onBlur={() => validateSingleField("password")}
               aria-invalid={errors.password ? "true" : undefined}
               className={`w-full rounded-xl border bg-ivory px-4 py-3 pr-11 text-sm text-charcoal placeholder:text-charcoal/45 transition-colors focus:border-plum focus:outline-none disabled:opacity-60 ${
                 errors.password ? "border-error" : "border-blush/75"
@@ -264,27 +440,57 @@ export function RegisterForm({ nextPath = "/account" }: RegisterFormProps) {
             <p className="mt-1.5 text-xs font-medium text-error">
               {errors.password}
             </p>
-          ) : (
-            <p className="mt-1.5 text-xs text-charcoal/60">
-              Minimum 8 characters including at least one letter and one number.
-            </p>
-          )}
+          ) : null}
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {passwordChecks.map((rule) => (
+              <span
+                key={rule.label}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                  rule.met
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-peach/60 text-charcoal/60"
+                }`}
+              >
+                <Check
+                  className={`h-3 w-3 ${rule.met ? "opacity-100" : "opacity-35"}`}
+                />
+                {rule.label}
+              </span>
+            ))}
+          </div>
         </div>
 
-        <Input
-          label="Confirm Password"
-          name="confirmPassword"
-          type={showPassword ? "text" : "password"}
-          autoComplete="new-password"
-          placeholder="Re-enter your password"
-          disabled={submitting}
-          value={confirmPassword}
-          onChange={(e) => {
-            setConfirmPassword(e.target.value);
-            clearError("confirmPassword");
-          }}
-          error={errors.confirmPassword}
-        />
+        <div>
+          <Input
+            label="Confirm Password"
+            name="confirmPassword"
+            type={showPassword ? "text" : "password"}
+            autoComplete="new-password"
+            placeholder="Re-enter your password"
+            maxLength={72}
+            disabled={submitting}
+            value={confirmPassword}
+            onChange={(e) => {
+              const nextVal = e.target.value;
+              setConfirmPassword(nextVal);
+              if (nextVal && password && nextVal !== password) {
+                setFieldError("confirmPassword", "Passwords do not match");
+              } else {
+                clearError("confirmPassword");
+              }
+            }}
+            onBlur={() => validateSingleField("confirmPassword")}
+            error={errors.confirmPassword}
+          />
+          {!errors.confirmPassword &&
+          confirmPassword.length > 0 &&
+          confirmPassword === password ? (
+            <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+              <Check className="h-3.5 w-3.5" />
+              Passwords match
+            </p>
+          ) : null}
+        </div>
 
         <div>
           <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-charcoal/80">

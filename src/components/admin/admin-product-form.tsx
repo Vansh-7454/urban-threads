@@ -405,8 +405,8 @@ export function AdminProductForm({
         {/* Left Main Column */}
         <div className="space-y-7 lg:col-span-8">
           {/* Basic Info */}
-          <section className="space-y-5 rounded-3xl border border-blush/60 bg-ivory p-6 shadow-2xs sm:p-8">
-            <h2 className="font-serif text-2xl font-semibold text-aubergine">
+          <section className="space-y-5 overflow-hidden rounded-3xl border border-[#DCEEF9] border-t-4 border-t-[#2399DC] bg-white p-6 shadow-xs sm:p-8">
+            <h2 className="font-serif text-2xl font-bold text-[#18181B]">
               Basic Information
             </h2>
 
@@ -543,10 +543,10 @@ export function AdminProductForm({
           </section>
 
           {/* Product Photos — Direct Upload & Studio Library */}
-          <section className="space-y-5 rounded-3xl border border-blush/60 bg-ivory p-6 shadow-2xs sm:p-8">
+          <section className="space-y-5 overflow-hidden rounded-3xl border border-[#FFE373]/80 border-t-4 border-t-[#FFD52E] bg-white p-6 shadow-xs sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-serif text-2xl font-semibold text-aubergine">
+                <h2 className="font-serif text-2xl font-bold text-[#18181B]">
                   Product Photos
                 </h2>
                 <p className="text-xs text-charcoal/65">
@@ -875,8 +875,8 @@ export function AdminProductForm({
         {/* Right Column */}
         <div className="space-y-7 lg:col-span-4">
           {/* Pricing & Stock */}
-          <section className="space-y-4 rounded-3xl border border-blush/60 bg-ivory p-6 shadow-2xs sm:p-7">
-            <h2 className="font-serif text-2xl font-semibold text-aubergine">
+          <section className="space-y-4 overflow-hidden rounded-3xl border border-[#A7F3D0] border-t-4 border-t-[#10B981] bg-white p-6 shadow-xs sm:p-7">
+            <h2 className="font-serif text-2xl font-bold text-[#18181B]">
               Price &amp; Stock
             </h2>
 
@@ -935,8 +935,8 @@ export function AdminProductForm({
           </section>
 
           {/* Category & Collections */}
-          <section className="space-y-4 rounded-3xl border border-blush/60 bg-ivory p-6 shadow-2xs sm:p-7">
-            <h2 className="font-serif text-2xl font-semibold text-aubergine">
+          <section className="space-y-4 overflow-hidden rounded-3xl border border-[#FAC1C4] border-t-4 border-t-[#EF3D45] bg-white p-6 shadow-xs sm:p-7">
+            <h2 className="font-serif text-2xl font-bold text-[#18181B]">
               Category &amp; Collection
             </h2>
 

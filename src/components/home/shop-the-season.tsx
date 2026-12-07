@@ -125,11 +125,12 @@ export function ShopTheSeason() {
                 src={card.image}
                 alt={`${card.label} seasonal fashion edit`}
                 fill
+                quality={95}
                 unoptimized={isDev}
                 sizes="(max-width: 640px) 78vw, (max-width: 1024px) 46vw, 25vw"
-                className="object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                className="object-cover object-top contrast-[1.03] saturate-[1.04] transition-transform duration-500 group-hover:scale-105"
               />
-              <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
               <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-white/95 px-3.5 py-2.5 text-center shadow-sm backdrop-blur-xs">
                 <p className="text-xs font-extrabold tracking-[0.1em] text-[#242424] uppercase">
                   {card.label}

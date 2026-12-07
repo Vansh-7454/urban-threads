@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --experimental-strip-types --test tests/unit/saas-business-logic.test.mjs",
+    "test:unit": "node --experimental-strip-types --test tests/unit/saas-business-logic.test.mjs tests/unit/auth-validation.test.mjs",
     "test:e2e": "node --test tests/e2e/phase14-saas.test.mjs",
     "db:seed": "node scripts/seed-catalog.mjs",
     "db:promote-admin": "node scripts/promote-admin.mjs"

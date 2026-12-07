@@ -10,13 +10,11 @@ import {
   Banknote,
   CheckCircle2,
   Clock,
-  ExternalLink,
   Info,
   Loader2,
   MapPin,
   Printer,
   RotateCcw,
-  Truck,
   XCircle,
 } from "lucide-react";
 import {
@@ -230,13 +228,6 @@ export function OrderDetailClient({ initialOrder }: OrderDetailClientProps) {
   });
 
   const addr = order.shippingAddressSnapshot;
-  const ship = order.shippingInfo;
-  const hasTrackingData = Boolean(
-    ship.courierName ||
-      ship.trackingNumber ||
-      ship.trackingUrl ||
-      ship.estimatedDeliveryDate,
-  );
 
   return (
     <div className="space-y-8">
@@ -263,11 +254,22 @@ export function OrderDetailClient({ initialOrder }: OrderDetailClientProps) {
             </p>
           </div>
 
-          <div className="flex flex-col items-start gap-1.5 sm:items-end">
+          <div className="flex flex-col items-start gap-2 sm:items-end">
             <span className="font-serif text-3xl font-semibold text-aubergine">
               {formatINR(order.totalAmount)}
             </span>
-            <PaymentStatusBadge status={order.paymentStatus} />
+            <div className="flex flex-wrap items-center gap-2">
+              <PaymentStatusBadge status={order.paymentStatus} />
+              <a
+                href={`/api/orders/${encodeURIComponent(order.orderNumber)}/invoice`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-blush/80 bg-white px-3 py-1 text-xs font-semibold text-aubergine transition-colors hover:border-plum"
+              >
+                <Printer className="h-3.5 w-3.5 text-plum" />
+                <span>Invoice</span>
+              </a>
+            </div>
           </div>
         </div>
 
@@ -296,101 +298,6 @@ export function OrderDetailClient({ initialOrder }: OrderDetailClientProps) {
           <span>{feedback.message}</span>
         </div>
       ) : null}
-
-      {/* Shipping & Tracking Card */}
-      <section className="rounded-3xl border border-blush/60 bg-ivory p-6 shadow-2xs sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-plum uppercase">
-            <Truck className="h-4 w-4" />
-            <span>Shipment &amp; Tracking</span>
-          </div>
-
-          <a
-            href={`/api/orders/${encodeURIComponent(order.orderNumber)}/invoice`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-blush/80 bg-white px-3.5 py-1 text-xs font-semibold text-aubergine transition-colors hover:border-plum"
-          >
-            <Printer className="h-3.5 w-3.5 text-plum" />
-            <span>Download / Print Invoice</span>
-          </a>
-        </div>
-
-        {hasTrackingData ? (
-          <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
-            <div>
-              <p className="text-xs text-charcoal/60">Courier Partner</p>
-              <p className="mt-0.5 font-medium text-charcoal">
-                {ship.courierName ?? "Assigned"}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-charcoal/60">Tracking Number</p>
-              <p className="mt-0.5 font-mono text-sm font-medium text-aubergine">
-                {ship.trackingNumber ?? "Pending"}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-charcoal/60">Expected / Delivered</p>
-              <p className="mt-0.5 font-medium text-charcoal">
-                {ship.deliveredAt
-                  ? `Delivered on ${new Date(ship.deliveredAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`
-                  : ship.estimatedDeliveryDate
-                    ? new Date(ship.estimatedDeliveryDate).toLocaleDateString(
-                        "en-IN",
-                        { day: "numeric", month: "short", year: "numeric" },
-                      )
-                    : "Updating soon"}
-              </p>
-            </div>
-
-            {ship.trackingUrl ? (
-              <div className="sm:col-span-3">
-                <a
-                  href={ship.trackingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-plum/40 bg-peach/50 px-4 py-2 text-xs font-semibold text-aubergine transition-colors hover:border-plum hover:bg-peach"
-                >
-                  <span>Open Courier Tracking Link</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            ) : null}
-
-            {ship.shippingHistory.length > 0 ? (
-              <div className="border-t border-blush/45 pt-4 sm:col-span-3">
-                <p className="text-[11px] font-semibold tracking-[0.12em] text-plum uppercase">
-                  Courier Checkpoints
-                </p>
-                <ul className="mt-2 space-y-1.5 text-xs text-charcoal/80">
-                  {ship.shippingHistory.slice(0, 8).map((ev, idx) => (
-                    <li
-                      key={`${ev.timestamp}-${idx}`}
-                      className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-peach/25 px-3 py-2"
-                    >
-                      <span>
-                        <strong className="text-aubergine">{ev.status}</strong> —{" "}
-                        {ev.activity}
-                        {ev.location ? ` (${ev.location})` : ""}
-                      </span>
-                      <span className="text-[11px] text-charcoal/60">
-                        {new Date(ev.timestamp).toLocaleString("en-IN")}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          <p className="mt-3 text-xs leading-relaxed text-charcoal/75">
-            {order.orderStatus === "CANCELLED"
-              ? "This order was cancelled prior to courier dispatch."
-              : "Courier and tracking details will be posted here as soon as your parcel is dispatched from our studio."}
-          </p>
-        )}
-      </section>
 
       {/* Main Two-Column Grid: Items + Address/Payment/History */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">

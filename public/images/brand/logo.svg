@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="utBg" x1="12" y1="8" x2="108" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2399DC" />
+      <stop offset="100%" stop-color="#1677BB" />
+    </linearGradient>
+    <linearGradient id="utThread" x1="22" y1="92" x2="98" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFD52E" />
+      <stop offset="100%" stop-color="#FFE875" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded Studio Badge -->
+  <rect x="4" y="4" width="112" height="112" rx="28" fill="url(#utBg)" />
+  <rect x="8" y="8" width="104" height="104" rx="24" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2" />
+
+  <!-- Subtle Golden Thread Arc -->
+  <path
+    d="M24 88C40 98 78 96 96 76"
+    stroke="url(#utThread)"
+    stroke-width="4.5"
+    stroke-linecap="round"
+  />
+
+  <!-- Crisp Interlocking U -->
+  <path
+    d="M28 34V61C28 73.1503 37.8497 83 50 83C62.1503 83 72 73.1503 72 61V34"
+    stroke="#FFFFFF"
+    stroke-width="9.5"
+    stroke-linecap="round"
+  />
+
+  <!-- Crisp Tailored T -->
+  <path
+    d="M61 36H94M77.5 36V81"
+    stroke="#FFFFFF"
+    stroke-width="9.5"
+    stroke-linecap="round"
+  />
+
+  <!-- Signature Vibrant Red Stitch Dot -->
+  <circle cx="93" cy="79" r="6.5" fill="#EF3D45" stroke="#FFFFFF" stroke-width="2" />
+</svg>

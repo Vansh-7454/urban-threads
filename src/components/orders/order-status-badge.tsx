@@ -64,15 +64,17 @@ export function PaymentStatusBadge({
   );
 }
 
-const PROGRESS_STEPS: Array<{ status: OrderStatus; shortLabel: string }> = [
-  { status: "PLACED", shortLabel: "Placed" },
-  { status: "CONFIRMED", shortLabel: "Confirmed" },
-  { status: "PROCESSING", shortLabel: "Processing" },
-  { status: "PACKED", shortLabel: "Packed" },
-  { status: "SHIPPED", shortLabel: "Shipped" },
-  { status: "OUT_FOR_DELIVERY", shortLabel: "Out for Delivery" },
-  { status: "DELIVERED", shortLabel: "Delivered" },
+const PROGRESS_STEPS: Array<{ status: OrderStatus; label: string }> = [
+  { status: "PLACED", label: "Order Placed" },
+  { status: "CONFIRMED", label: "Order Confirmed" },
+  { status: "DELIVERED", label: "Delivered" },
 ];
+
+function resolveProgressStepIndex(status: OrderStatus): number {
+  if (status === "PLACED") return 0;
+  if (status === "DELIVERED") return 2;
+  return 1;
+}
 
 export function OrderProgressTimeline({
   currentStatus,
@@ -99,14 +101,12 @@ export function OrderProgressTimeline({
     );
   }
 
-  const currentIndex = PROGRESS_STEPS.findIndex(
-    (step) => step.status === currentStatus,
-  );
+  const currentIndex = resolveProgressStepIndex(currentStatus);
 
   return (
     <ol
       aria-label="Order fulfillment progress"
-      className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-3"
     >
       {PROGRESS_STEPS.map((step, idx) => {
         const isDone = idx <= currentIndex;
@@ -116,7 +116,7 @@ export function OrderProgressTimeline({
           <li
             key={step.status}
             className={cn(
-              "flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-xs transition-colors",
+              "flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-xs transition-colors",
               isActive
                 ? "border-plum bg-peach/65 font-semibold text-aubergine"
                 : isDone
@@ -136,7 +136,7 @@ export function OrderProgressTimeline({
             >
               {isDone ? <Check className="h-3 w-3" /> : idx + 1}
             </span>
-            <span className="truncate">{step.shortLabel}</span>
+            <span>{step.label}</span>
           </li>
         );
       })}

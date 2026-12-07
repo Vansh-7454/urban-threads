@@ -67,16 +67,66 @@ const QUICK_HIGHLIGHTS = [
 ];
 
 const SHOWROOM_CATEGORIES = [
-  { name: "Men", href: "/category/men", image: "/images/categories/cat-men.jpg" },
-  { name: "Women", href: "/category/women", image: "/images/categories/cat-women.jpg" },
-  { name: "T-shirts", href: "/category/t-shirts", image: "/images/products/supima-tee-ivory.jpg" },
-  { name: "Shirts", href: "/category/shirts", image: "/images/products/linen-shirt-sand.jpg" },
-  { name: "Hoodies", href: "/category/hoodies", image: "/images/products/terracotta-hoodie.jpg" },
-  { name: "Jeans", href: "/category/jeans", image: "/images/products/women-wide-jeans-ecru.jpg" },
-  { name: "Dresses", href: "/category/dresses", image: "/images/products/women-midi-dress-burgundy.jpg" },
-  { name: "Tops", href: "/category/tops", image: "/images/products/women-ribbed-top-ivory.jpg" },
-  { name: "Jackets", href: "/category/jackets", image: "/images/products/women-cropped-jacket-sand.jpg" },
-  { name: "Accessories", href: "/category/accessories", image: "/images/products/canvas-tote-sand.jpg" },
+  {
+    name: "Men",
+    href: "/category/men",
+    image: "/images/categories/cat-men.jpg",
+    cardClass: "border-[#B3C8A4] bg-[#EFF5EA] hover:border-[#556B2F]",
+  },
+  {
+    name: "Women",
+    href: "/category/women",
+    image: "/images/categories/cat-women.jpg",
+    cardClass: "border-[#E3ADA0] bg-[#FCF1EE] hover:border-[#B9624F]",
+  },
+  {
+    name: "T-shirts",
+    href: "/category/t-shirts",
+    image: "/images/products/supima-tee-ivory.jpg",
+    cardClass: "border-[#DFCFAF] bg-[#FAF6EE] hover:border-[#B39B70]",
+  },
+  {
+    name: "Shirts",
+    href: "/category/shirts",
+    image: "/images/products/linen-shirt-sand.jpg",
+    cardClass: "border-[#D7C3A1] bg-[#F8F3E9] hover:border-[#A68A5B]",
+  },
+  {
+    name: "Hoodies",
+    href: "/category/hoodies",
+    image: "/images/products/terracotta-hoodie.jpg",
+    cardClass: "border-[#E3A68D] bg-[#FBF0EA] hover:border-[#C2593F]",
+  },
+  {
+    name: "Jeans",
+    href: "/category/jeans",
+    image: "/images/products/women-wide-jeans-ecru.jpg",
+    cardClass: "border-[#DFB89D] bg-[#FAF2EC] hover:border-[#B87752]",
+  },
+  {
+    name: "Dresses",
+    href: "/category/dresses",
+    image: "/images/products/women-midi-dress-burgundy.jpg",
+    cardClass: "border-[#D59AA6] bg-[#FAEEF0] hover:border-[#722F37]",
+  },
+  {
+    name: "Tops",
+    href: "/category/tops",
+    image: "/images/products/women-ribbed-top-ivory.jpg",
+    cardClass: "border-[#B8CDE2] bg-[#F2F7FC] hover:border-[#547EA8]",
+  },
+  {
+    name: "Jackets",
+    href: "/category/jackets",
+    image: "/images/products/women-cropped-jacket-sand.jpg",
+    cardClass: "border-[#D6C29F] bg-[#F8F3EA] hover:border-[#A4885A]",
+  },
+  {
+    name: "Accessories",
+    href: "/category/accessories",
+    image: "/images/products/canvas-tote-sand.jpg",
+    cardClass: "border-[#D7B692] bg-[#F8F2EA] hover:border-[#9E6B3B]",
+  },
 ];
 
 const DEMO_REVIEWS = [
@@ -265,9 +315,10 @@ export default async function StoreHomePage() {
                 src="/images/redesign/outfit-inspiration-flatlay.jpg"
                 alt="Coordinated Urban Threads bright blue, yellow, red, and crisp white outfit inspiration flatlay"
                 fill
+                quality={95}
                 unoptimized={isDev}
                 sizes="(max-width: 1024px) 92vw, 25vw"
-                className="object-cover transition-transform duration-500 group-hover:scale-105"
+                className="object-cover contrast-[1.03] transition-transform duration-500 group-hover:scale-105"
               />
             </div>
           </article>
@@ -392,9 +443,10 @@ export default async function StoreHomePage() {
                 src="/images/redesign/limited-edition-statement.jpg"
                 alt="Limited edition crimson leather structured handbag on sky blue studio podium"
                 fill
+                quality={95}
                 unoptimized={isDev}
                 sizes="(max-width: 1024px) 80vw, 24vw"
-                className="object-cover"
+                className="object-cover contrast-[1.03]"
               />
             </div>
           </div>
@@ -422,36 +474,28 @@ export default async function StoreHomePage() {
         </div>
 
         <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
-          {SHOWROOM_CATEGORIES.map((cat, idx) => {
-            const catBorders = [
-              "border-[#9BD6F7] bg-[#E8F5FC]/55 hover:border-[#2399DC]",
-              "border-[#FFE373] bg-[#FFF5C7]/55 hover:border-[#EAB308]",
-              "border-[#FAC1C4] bg-[#FCE7E8]/55 hover:border-[#EF3D45]",
-              "border-[#A7F3D0] bg-[#ECFDF5]/60 hover:border-[#10B981]",
-              "border-[#C4B5FD] bg-[#F5F3FF]/65 hover:border-[#7C3AED]",
-            ];
-            return (
-              <Link
-                key={cat.name}
-                href={cat.href}
-                className={`group block overflow-hidden rounded-2xl border-2 p-2 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md ${catBorders[idx % catBorders.length]}`}
-              >
-                <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-white">
-                  <Image
-                    src={cat.image}
-                    alt={cat.name}
-                    fill
-                    unoptimized={isDev}
-                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-                    className="object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                  />
-                </div>
-                <p className="py-2.5 text-center text-sm font-extrabold text-[#242424] group-hover:text-[#1677BB]">
-                  {cat.name}
-                </p>
-              </Link>
-            );
-          })}
+          {SHOWROOM_CATEGORIES.map((cat) => (
+            <Link
+              key={cat.name}
+              href={cat.href}
+              className={`group block overflow-hidden rounded-2xl border-2 p-2 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md ${cat.cardClass}`}
+            >
+              <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-white">
+                <Image
+                  src={cat.image}
+                  alt={cat.name}
+                  fill
+                  quality={95}
+                  unoptimized={isDev}
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+                  className="object-cover object-top contrast-[1.03] saturate-[1.04] transition-transform duration-500 group-hover:scale-105"
+                />
+              </div>
+              <p className="py-2.5 text-center text-sm font-extrabold text-[#242424] group-hover:text-[#1677BB]">
+                {cat.name}
+              </p>
+            </Link>
+          ))}
         </div>
       </section>
 
@@ -635,55 +679,12 @@ export default async function StoreHomePage() {
           <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
             {liveReviews.length > 0
               ? liveReviews.map((review) => (
-                  <article
-                    key={review.id}
-                    className="flex flex-col justify-between rounded-2xl border border-[#DCEEF9] bg-[#F8FBFE] p-6"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-0.5 text-[#FFD52E]">
-                          {Array.from({ length: review.rating }).map((_, idx) => (
-                            <Star
-                              key={idx}
-                              className="h-4 w-4 fill-current"
-                              aria-hidden
-                            />
-                          ))}
-                        </div>
-                        {review.isVerifiedPurchase ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F5FC] px-2.5 py-0.5 text-[10px] font-bold text-[#1677BB]">
-                            <BadgeCheck className="h-3 w-3" />
-                            <span>Verified</span>
-                          </span>
-                        ) : null}
-                      </div>
-                      <h3 className="mt-2.5 font-serif text-lg font-bold text-[#242424]">
-                        {review.title}
-                      </h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-[#525252]">
-                        &ldquo;{review.comment}&rdquo;
-                      </p>
-                    </div>
-
-                    <div className="mt-5 border-t border-[#DCEEF9] pt-3.5 text-xs">
-                      <p className="font-bold text-[#242424]">
-                        {review.customerName}
-                      </p>
-                      <Link
-                        href={`/product/${review.productSlug}`}
-                        className="mt-0.5 inline-block font-semibold text-[#1677BB] hover:underline"
-                      >
-                        Piece: {review.productName}
-                      </Link>
-                    </div>
-                  </article>
-                ))
-              : DEMO_REVIEWS.map((review) => (
-                  <article
-                    key={review.id}
-                    className="flex flex-col justify-between rounded-2xl border border-[#DCEEF9] bg-[#F8FBFE] p-6"
-                  >
-                    <div>
+                <article
+                  key={review.id}
+                  className="flex flex-col justify-between rounded-2xl border border-[#DCEEF9] bg-[#F8FBFE] p-6"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-0.5 text-[#FFD52E]">
                         {Array.from({ length: review.rating }).map((_, idx) => (
                           <Star
@@ -693,21 +694,64 @@ export default async function StoreHomePage() {
                           />
                         ))}
                       </div>
-                      <p className="mt-3 text-sm leading-relaxed text-[#525252]">
-                        &ldquo;{review.quote}&rdquo;
-                      </p>
+                      {review.isVerifiedPurchase ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F5FC] px-2.5 py-0.5 text-[10px] font-bold text-[#1677BB]">
+                          <BadgeCheck className="h-3 w-3" />
+                          <span>Verified</span>
+                        </span>
+                      ) : null}
                     </div>
+                    <h3 className="mt-2.5 font-serif text-lg font-bold text-[#242424]">
+                      {review.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#525252]">
+                      &ldquo;{review.comment}&rdquo;
+                    </p>
+                  </div>
 
-                    <div className="mt-5 border-t border-[#DCEEF9] pt-3.5 text-xs">
-                      <p className="font-bold text-[#242424]">
-                        {review.name} · {review.city}
-                      </p>
-                      <p className="mt-0.5 font-medium text-[#525252]">
-                        Piece: {review.product}
-                      </p>
+                  <div className="mt-5 border-t border-[#DCEEF9] pt-3.5 text-xs">
+                    <p className="font-bold text-[#242424]">
+                      {review.customerName}
+                    </p>
+                    <Link
+                      href={`/product/${review.productSlug}`}
+                      className="mt-0.5 inline-block font-semibold text-[#1677BB] hover:underline"
+                    >
+                      Piece: {review.productName}
+                    </Link>
+                  </div>
+                </article>
+              ))
+              : DEMO_REVIEWS.map((review) => (
+                <article
+                  key={review.id}
+                  className="flex flex-col justify-between rounded-2xl border border-[#DCEEF9] bg-[#F8FBFE] p-6"
+                >
+                  <div>
+                    <div className="flex items-center gap-0.5 text-[#FFD52E]">
+                      {Array.from({ length: review.rating }).map((_, idx) => (
+                        <Star
+                          key={idx}
+                          className="h-4 w-4 fill-current"
+                          aria-hidden
+                        />
+                      ))}
                     </div>
-                  </article>
-                ))}
+                    <p className="mt-3 text-sm leading-relaxed text-[#525252]">
+                      &ldquo;{review.quote}&rdquo;
+                    </p>
+                  </div>
+
+                  <div className="mt-5 border-t border-[#DCEEF9] pt-3.5 text-xs">
+                    <p className="font-bold text-[#242424]">
+                      {review.name} · {review.city}
+                    </p>
+                    <p className="mt-0.5 font-medium text-[#525252]">
+                      Piece: {review.product}
+                    </p>
+                  </div>
+                </article>
+              ))}
           </div>
         </div>
       </section>

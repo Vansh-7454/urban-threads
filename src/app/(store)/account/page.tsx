@@ -7,7 +7,6 @@ import {
   MapPin,
   Package,
   Settings,
-  ShieldCheck,
 } from "lucide-react";
 import { AccountShell } from "@/components/account/account-shell";
 import { buttonClasses } from "@/components/ui/button";
@@ -48,8 +47,6 @@ export default async function AccountPage() {
       })
     : "Today";
 
-  const isAdmin = user.role === "admin" || user.role === "super_admin";
-
   return (
     <AccountShell
       user={user}
@@ -57,45 +54,6 @@ export default async function AccountPage() {
       subtitle="Manage your personal profile, wishlist, delivery addresses, and order history."
     >
       <div className="space-y-8">
-        {/* Direct Admin Shortcut if signed in as Store Admin / Super Admin */}
-        {isAdmin ? (
-          <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-gradient-to-r from-[#2399DC] via-[#1B86C9] to-[#1677BB] p-6 text-white shadow-md">
-            <div className="flex items-center gap-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FFD52E] text-[#242424] shadow-xs">
-                <ShieldCheck className="h-6 w-6" />
-              </span>
-              <div>
-                <p className="text-[11px] font-extrabold tracking-[0.14em] text-[#FFD52E] uppercase">
-                  Administrator Access Active
-                </p>
-                <h2 className="mt-0.5 font-serif text-xl font-bold text-white sm:text-2xl">
-                  {user.role === "super_admin"
-                    ? "Platform & Store Admin Consoles"
-                    : "Open Store Admin Dashboard"}
-                </h2>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Link
-                href="/admin"
-                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-extrabold text-[#1677BB] shadow-sm transition-colors hover:bg-[#FFD52E] hover:text-[#242424]"
-              >
-                <span>Store Admin</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-              {user.role === "super_admin" ? (
-                <Link
-                  href="/platform"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#FFD52E] px-5 py-2.5 text-xs font-extrabold text-[#242424] shadow-sm transition-colors hover:bg-white"
-                >
-                  <span>SaaS Platform</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              ) : null}
-            </div>
-          </section>
-        ) : null}
-
         {/* Profile Identity Card */}
         <section className="overflow-hidden rounded-3xl border-2 border-[#BDE3FA] bg-white shadow-xs">
           <div className="h-1.5 w-full bg-gradient-to-r from-[#2399DC] via-[#FFD52E] to-[#EF3D45]" />

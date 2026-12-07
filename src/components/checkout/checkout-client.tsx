@@ -394,16 +394,16 @@ export function CheckoutClient({ user }: CheckoutClientProps) {
         <span>Back to Shopping Bag</span>
       </Link>
 
-      <header className="mt-4 mb-8 border-b border-blush/55 pb-6 sm:mb-10">
-        <span className="inline-block rounded-full bg-ivory px-3.5 py-1 text-[10px] font-semibold tracking-[0.18em] text-plum uppercase shadow-2xs">
+      <header className="mt-4 mb-8 border-b border-[#E2E8F0] pb-6 sm:mb-10">
+        <span className="inline-block rounded-full bg-[#E8F5FC] px-3.5 py-1 text-[10px] font-extrabold tracking-[0.18em] text-[#1677BB] uppercase">
           Secure Member Checkout
         </span>
-        <h1 className="mt-3 font-serif text-4xl font-semibold text-aubergine sm:text-5xl">
-          Complete Your <span className="italic text-plum">Order</span>
+        <h1 className="mt-3 font-serif text-4xl font-bold text-[#18181B] sm:text-5xl">
+          Complete Your <span className="font-script font-bold text-[#EF3D45]">Order</span>
         </h1>
-        <p className="mt-2 text-sm text-charcoal/75">
+        <p className="mt-2 text-sm text-[#526071]">
           Signed in as{" "}
-          <span className="font-medium text-aubergine">{user.fullName}</span> (
+          <span className="font-semibold text-[#18181B]">{user.fullName}</span> (
           {user.email})
         </p>
       </header>

@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bell, CheckCheck, Loader2 } from "lucide-react";
+import { Bell, CheckCheck, Loader2, Volume2, VolumeX } from "lucide-react";
+import {
+  isNotificationSoundEnabled,
+  playNotificationSound,
+  setNotificationSoundEnabled,
+} from "@/lib/notification-sound";
 import { cn } from "@/lib/utils";
 import type { ApiResponse } from "@/types";
 import type { SerializedCustomerNotification } from "@/types/notification";
@@ -20,10 +25,18 @@ export function CustomerNotificationBell() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [busyAll, setBusyAll] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
+  const initializedRef = useRef(false);
+  const lastUnreadRef = useRef(0);
+  const lastTopIdRef = useRef<string | null>(null);
 
-  const fetchNotifications = useCallback(async () => {
-    setLoading(true);
+  useEffect(() => {
+    setSoundEnabled(isNotificationSoundEnabled());
+  }, []);
+
+  const fetchNotifications = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch("/api/notifications?limit=8", {
         credentials: "same-origin",
@@ -31,18 +44,41 @@ export function CustomerNotificationBell() {
       });
       const payload = (await res.json()) as ApiResponse<NotificationsPayload>;
       if (res.ok && payload.success) {
-        setNotifications(payload.data.notifications);
-        setUnreadCount(payload.data.unreadCount);
+        const nextList = payload.data.notifications;
+        const nextUnread = payload.data.unreadCount;
+        const nextTopId = nextList[0]?.id ?? null;
+
+        if (
+          initializedRef.current &&
+          nextUnread > 0 &&
+          (nextUnread > lastUnreadRef.current ||
+            (nextTopId !== null && nextTopId !== lastTopIdRef.current))
+        ) {
+          playNotificationSound("customer");
+        }
+
+        initializedRef.current = true;
+        lastUnreadRef.current = nextUnread;
+        lastTopIdRef.current = nextTopId;
+
+        setNotifications(nextList);
+        setUnreadCount(nextUnread);
       }
     } catch {
       // Ignore background fetch failures cleanly
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void fetchNotifications();
+    void fetchNotifications(false);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void fetchNotifications(true);
+      }
+    }, 20000);
+    return () => window.clearInterval(interval);
   }, [fetchNotifications]);
 
   useEffect(() => {
@@ -151,21 +187,42 @@ export function CustomerNotificationBell() {
               </p>
             </div>
 
-            {unreadCount > 0 ? (
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                disabled={busyAll}
-                onClick={() => void handleMarkAllRead()}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-plum hover:text-aubergine disabled:opacity-60 cursor-pointer"
+                onClick={() => {
+                  const next = !soundEnabled;
+                  setSoundEnabled(next);
+                  setNotificationSoundEnabled(next);
+                  if (next) playNotificationSound("customer", true);
+                }}
+                title={soundEnabled ? "Mute notification sound" : "Enable notification sound"}
+                aria-label={soundEnabled ? "Mute notification sound" : "Enable notification sound"}
+                className="rounded-full border border-blush/70 bg-white p-1.5 text-charcoal/75 transition-colors hover:border-plum hover:text-plum cursor-pointer"
               >
-                {busyAll ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                {soundEnabled ? (
+                  <Volume2 className="h-3.5 w-3.5 text-plum" />
                 ) : (
-                  <CheckCheck className="h-3.5 w-3.5" />
+                  <VolumeX className="h-3.5 w-3.5 text-charcoal/45" />
                 )}
-                <span>Mark all read</span>
               </button>
-            ) : null}
+
+              {unreadCount > 0 ? (
+                <button
+                  type="button"
+                  disabled={busyAll}
+                  onClick={() => void handleMarkAllRead()}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-plum hover:text-aubergine disabled:opacity-60 cursor-pointer"
+                >
+                  {busyAll ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <CheckCheck className="h-3.5 w-3.5" />
+                  )}
+                  <span>Mark all read</span>
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <div className="max-h-80 divide-y divide-blush/35 overflow-y-auto">

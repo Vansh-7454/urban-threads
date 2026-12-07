@@ -27,7 +27,7 @@ import {
 } from "@/lib/validators/order";
 import {
   ORDER_STATUS_LABELS,
-  ORDER_STATUSES,
+  PRIMARY_ORDER_STATUSES,
   PAYMENT_STATUS_LABELS,
   PAYMENT_STATUSES,
   type OrderStatus,
@@ -249,7 +249,7 @@ export function AdminOrdersClient({
               className="w-full rounded-xl border border-blush/75 bg-white px-3 py-2.5 text-sm text-charcoal focus:border-plum focus:outline-none"
             >
               <option value="">All Order Statuses</option>
-              {ORDER_STATUSES.map((st) => (
+              {PRIMARY_ORDER_STATUSES.map((st) => (
                 <option key={st} value={st}>
                   {ORDER_STATUS_LABELS[st]}
                 </option>

@@ -4,16 +4,25 @@ import { emailSchema, indianPhoneSchema } from "@/lib/validation";
 const nameFieldSchema = z
   .string()
   .trim()
-  .min(1, "Required")
-  .max(60, "Must be 60 characters or fewer")
-  .regex(/^[a-zA-Z\s'.-]+$/, "Please enter a valid name");
+  .min(2, "Must be at least 2 characters")
+  .max(50, "Must be 50 characters or fewer")
+  .regex(
+    /^[A-Za-z]+(?:[ '\-][A-Za-z]+)*$/,
+    "Only letters, spaces, hyphens, or apostrophes are allowed",
+  );
 
 export const strongPasswordSchema = z
   .string()
   .min(8, "Password must be at least 8 characters")
   .max(72, "Password must not exceed 72 characters")
-  .regex(/[A-Za-z]/, "Password must include at least one letter")
-  .regex(/\d/, "Password must include at least one number");
+  .regex(/^\S+$/, "Password must not contain spaces")
+  .regex(/[A-Z]/, "Password must include at least one uppercase letter")
+  .regex(/[a-z]/, "Password must include at least one lowercase letter")
+  .regex(/\d/, "Password must include at least one number")
+  .regex(
+    /[^A-Za-z0-9\s]/,
+    "Password must include at least one special character (e.g. @, #, !, $)",
+  );
 
 export const registerCustomerSchema = z
   .object({

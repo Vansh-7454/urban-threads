@@ -1,4 +1,12 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
+
+/**
+ * Single source of truth for the URBAN THREADS brand logo file.
+ * To use your own custom logo in the future, simply replace
+ * `public/images/brand/logo.svg` (or point this path to your new file, e.g. `/images/brand/logo.png`).
+ */
+export const BRAND_LOGO_PATH = "/images/brand/logo.svg";
 
 interface BrandLogoProps {
   variant?: "full" | "monogram" | "stacked";
@@ -12,44 +20,32 @@ export function BrandLogo({
   className,
 }: BrandLogoProps) {
   const isLight = theme === "light" || theme === "butter";
-  const ringBg = isLight ? "#FFD52E" : "#2399DC";
-  const monogramStroke = isLight ? "#242424" : "#FFFFFF";
-  const dotFill = "#EF3D45";
-  const wordmarkClass = isLight ? "text-white" : "text-[#242424]";
+  const wordmarkClass = isLight ? "text-white" : "text-[#18181B]";
   const subClass = isLight ? "text-white/80" : "text-[#526071]";
 
-  const Monogram = (
-    <svg
-      viewBox="0 0 38 38"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
+  const LogoMark = (
+    <span
       className={cn(
-        "shrink-0",
-        variant === "stacked" ? "h-11 w-11" : "h-7 w-7 sm:h-9 sm:w-9",
+        "relative inline-flex shrink-0 overflow-hidden rounded-xl shadow-xs ring-1",
+        isLight ? "ring-white/35" : "ring-[#DCEEF9]",
+        variant === "stacked" ? "h-12 w-12" : "h-8 w-8 sm:h-9 sm:w-9",
       )}
-      aria-hidden="true"
     >
-      <circle cx="19" cy="19" r="18" fill={ringBg} />
-      <path
-        d="M11.5 13V20.2C11.5 23.1 13.85 25.5 16.75 25.5C19.65 25.5 22 23.1 22 20.2V13"
-        stroke={monogramStroke}
-        strokeWidth="2.1"
-        strokeLinecap="round"
+      <Image
+        src={BRAND_LOGO_PATH}
+        alt="URBAN THREADS logo"
+        fill
+        unoptimized
+        sizes="48px"
+        className="object-contain"
       />
-      <path
-        d="M19.5 13.5H27.5M23.5 13.5V25.5"
-        stroke={monogramStroke}
-        strokeWidth="2.1"
-        strokeLinecap="round"
-      />
-      <circle cx="27.5" cy="24.5" r="2" fill={dotFill} />
-    </svg>
+    </span>
   );
 
   if (variant === "monogram") {
     return (
       <span className={cn("inline-flex items-center", className)}>
-        {Monogram}
+        {LogoMark}
       </span>
     );
   }
@@ -57,7 +53,7 @@ export function BrandLogo({
   if (variant === "stacked") {
     return (
       <span className={cn("inline-flex flex-col items-start gap-2.5", className)}>
-        {Monogram}
+        {LogoMark}
         <span className="flex flex-col leading-tight">
           <span
             className={cn(
@@ -77,7 +73,7 @@ export function BrandLogo({
 
   return (
     <span className={cn("inline-flex items-center gap-2 sm:gap-2.5", className)}>
-      {Monogram}
+      {LogoMark}
       <span
         className={cn(
           "whitespace-nowrap font-serif text-sm font-extrabold tracking-tight sm:text-lg md:text-xl",

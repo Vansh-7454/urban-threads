@@ -10,13 +10,10 @@ import {
   Banknote,
   CheckCircle2,
   Clock,
-  ExternalLink,
   FileText,
   Loader2,
   MapPin,
   Printer,
-  RefreshCw,
-  Truck,
   User,
 } from "lucide-react";
 import {
@@ -45,7 +42,6 @@ interface AdminOrderDetailClientProps {
 
 export function AdminOrderDetailClient({
   initialOrder,
-  providerSummary,
 }: AdminOrderDetailClientProps) {
   const router = useRouter();
   const [order, setOrder] = useState<SerializedAdminOrder>(initialOrder);
@@ -57,24 +53,6 @@ export function AdminOrderDetailClient({
   const [statusNote, setStatusNote] = useState("");
   const [internalNote, setInternalNote] = useState("");
   const [savingStatus, setSavingStatus] = useState(false);
-
-  // Shipping & Tracking state
-  const [courierName, setCourierName] = useState(
-    initialOrder.shippingInfo.courierName ?? "",
-  );
-  const [trackingNumber, setTrackingNumber] = useState(
-    initialOrder.shippingInfo.trackingNumber ?? "",
-  );
-  const [trackingUrl, setTrackingUrl] = useState(
-    initialOrder.shippingInfo.trackingUrl ?? "",
-  );
-  const [estimatedDeliveryDate, setEstimatedDeliveryDate] = useState(
-    initialOrder.shippingInfo.estimatedDeliveryDate
-      ? initialOrder.shippingInfo.estimatedDeliveryDate.slice(0, 10)
-      : "",
-  );
-  const [savingShipping, setSavingShipping] = useState(false);
-  const [providerBusy, setProviderBusy] = useState(false);
 
   // Payment Collection state
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>(
@@ -94,99 +72,8 @@ export function AdminOrderDetailClient({
     setOrder(updated);
     setNextStatus(updated.allowedNextStatuses[0] ?? "");
     setPaymentStatus(updated.paymentStatus);
-    setCourierName(updated.shippingInfo.courierName ?? "");
-    setTrackingNumber(updated.shippingInfo.trackingNumber ?? "");
-    setTrackingUrl(updated.shippingInfo.trackingUrl ?? "");
-    setEstimatedDeliveryDate(
-      updated.shippingInfo.estimatedDeliveryDate
-        ? updated.shippingInfo.estimatedDeliveryDate.slice(0, 10)
-        : "",
-    );
     setBanner({ tone: "success", message: msg });
     router.refresh();
-  }
-
-  async function handleCreateProviderShipment() {
-    if (providerBusy) return;
-    setProviderBusy(true);
-    setBanner(null);
-    try {
-      const res = await fetch(
-        `/api/admin/orders/${encodeURIComponent(order.orderNumber)}/shipping/provider`,
-        {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            lengthCm: 32,
-            breadthCm: 26,
-            heightCm: 6,
-            weightKg: 0.5,
-          }),
-        },
-      );
-      const json = (await res.json()) as ApiResponse<{
-        order: SerializedAdminOrder;
-      }>;
-      if (!res.ok || !json.success) {
-        setBanner({
-          tone: "error",
-          message: !json.success
-            ? json.error.message
-            : "Unable to create Shiprocket shipment.",
-        });
-        return;
-      }
-      applyUpdatedOrder(
-        json.data.order,
-        "Shiprocket shipment created and order updated.",
-      );
-    } catch {
-      setBanner({
-        tone: "error",
-        message: "Network error communicating with shipping provider.",
-      });
-    } finally {
-      setProviderBusy(false);
-    }
-  }
-
-  async function handleSyncProviderTracking() {
-    if (providerBusy) return;
-    setProviderBusy(true);
-    setBanner(null);
-    try {
-      const res = await fetch(
-        `/api/admin/orders/${encodeURIComponent(order.orderNumber)}/shipping/sync`,
-        {
-          method: "POST",
-          credentials: "same-origin",
-        },
-      );
-      const json = (await res.json()) as ApiResponse<{
-        order: SerializedAdminOrder;
-      }>;
-      if (!res.ok || !json.success) {
-        setBanner({
-          tone: "error",
-          message: !json.success
-            ? json.error.message
-            : "Unable to sync courier tracking.",
-        });
-        return;
-      }
-      applyUpdatedOrder(
-        json.data.order,
-        "Courier tracking checkpoints synced.",
-      );
-    } catch {
-      setBanner({
-        tone: "error",
-        message: "Network error syncing courier tracking.",
-      });
-    } finally {
-      setProviderBusy(false);
-    }
   }
 
   async function handleStatusSubmit(event: FormEvent) {
@@ -241,55 +128,6 @@ export function AdminOrderDetailClient({
       });
     } finally {
       setSavingStatus(false);
-    }
-  }
-
-  async function handleShippingSubmit(event: FormEvent) {
-    event.preventDefault();
-    setSavingShipping(true);
-    setBanner(null);
-
-    try {
-      const res = await fetch(
-        `/api/admin/orders/${encodeURIComponent(order.orderNumber)}/shipping`,
-        {
-          method: "PATCH",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            courierName: courierName.trim() || null,
-            trackingNumber: trackingNumber.trim() || null,
-            trackingUrl: trackingUrl.trim() || null,
-            estimatedDeliveryDate: estimatedDeliveryDate || null,
-          }),
-        },
-      );
-
-      const payload = (await res.json()) as ApiResponse<{
-        order: SerializedAdminOrder;
-      }>;
-
-      if (!res.ok || !payload.success) {
-        setBanner({
-          tone: "error",
-          message: !payload.success
-            ? payload.error.message
-            : "Unable to update tracking details.",
-        });
-        return;
-      }
-
-      applyUpdatedOrder(
-        payload.data.order,
-        "Courier & tracking details updated.",
-      );
-    } catch {
-      setBanner({
-        tone: "error",
-        message: "Network error while updating tracking details.",
-      });
-    } finally {
-      setSavingShipping(false);
     }
   }
 
@@ -380,11 +218,22 @@ export function AdminOrderDetailClient({
             </p>
           </div>
 
-          <div className="flex flex-col items-start gap-1.5 sm:items-end">
+          <div className="flex flex-col items-start gap-2 sm:items-end">
             <span className="font-serif text-3xl font-semibold text-aubergine">
               {formatINR(order.totalAmount)}
             </span>
-            <PaymentStatusBadge status={order.paymentStatus} />
+            <div className="flex flex-wrap items-center gap-2">
+              <PaymentStatusBadge status={order.paymentStatus} />
+              <a
+                href={`/api/orders/${encodeURIComponent(order.orderNumber)}/invoice`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-blush/80 bg-white px-3 py-1 text-[11px] font-semibold text-aubergine hover:border-plum"
+              >
+                <Printer className="h-3 w-3 text-plum" />
+                <span>Print Invoice</span>
+              </a>
+            </div>
           </div>
         </div>
 
@@ -682,176 +531,7 @@ export function AdminOrderDetailClient({
             </div>
           </form>
 
-          {/* Panel 2: Shipping & Tracking */}
-          <form
-            onSubmit={handleShippingSubmit}
-            className="rounded-3xl border border-blush/65 bg-ivory p-6 shadow-2xs"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Truck className="h-4 w-4 text-plum" />
-                <h3 className="font-serif text-2xl font-semibold text-aubergine">
-                  Courier &amp; Tracking
-                </h3>
-              </div>
-
-              <a
-                href={`/api/orders/${encodeURIComponent(order.orderNumber)}/invoice`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-blush/80 bg-white px-3 py-1 text-[11px] font-semibold text-aubergine hover:border-plum"
-              >
-                <Printer className="h-3 w-3 text-plum" />
-                <span>Print Invoice</span>
-              </a>
-            </div>
-
-            {/* Automated Shiprocket Bar */}
-            <div className="mt-4 rounded-2xl border border-blush/65 bg-peach/30 p-3.5 text-xs space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-aubergine">
-                  Provider:{" "}
-                  {providerSummary?.providerConfigured
-                    ? `Shiprocket (${providerSummary.pickupLocation ?? "Primary"})`
-                    : "Manual Courier Mode"}
-                </span>
-                {order.shippingInfo.shipmentId ? (
-                  <span className="font-mono text-[11px] text-plum">
-                    Shipment #{order.shippingInfo.shipmentId}
-                  </span>
-                ) : null}
-              </div>
-
-              {!providerSummary?.providerConfigured ? (
-                <p className="text-[11px] text-charcoal/70">
-                  Add <code>SHIPROCKET_EMAIL</code> and{" "}
-                  <code>SHIPROCKET_PASSWORD</code> in <code>.env.local</code>{" "}
-                  for automated AWB &amp; label creation, or enter courier details manually below.
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {!order.shippingInfo.shipmentId &&
-                  order.orderStatus !== "CANCELLED" &&
-                  order.orderStatus !== "DELIVERED" ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={providerBusy}
-                      onClick={() => void handleCreateProviderShipment()}
-                    >
-                      {providerBusy ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Truck className="h-3.5 w-3.5" />
-                      )}
-                      <span>Create Shiprocket Shipment</span>
-                    </Button>
-                  ) : null}
-
-                  {(order.shippingInfo.shipmentId ||
-                    order.shippingInfo.awbCode) ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={providerBusy}
-                      onClick={() => void handleSyncProviderTracking()}
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      <span>Sync Live Tracking</span>
-                    </Button>
-                  ) : null}
-                </div>
-              )}
-
-              {order.shippingInfo.labelUrl ? (
-                <a
-                  href={order.shippingInfo.labelUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-plum underline"
-                >
-                  <span>Download Shipping Label PDF</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              ) : null}
-
-              {order.shippingInfo.shippingHistory.length > 0 ? (
-                <div className="border-t border-blush/50 pt-2">
-                  <p className="text-[10px] font-semibold tracking-wider text-plum uppercase">
-                    Courier Tracking History
-                  </p>
-                  <ul className="mt-1.5 max-h-36 space-y-1 overflow-y-auto text-[11px] text-charcoal/80">
-                    {order.shippingInfo.shippingHistory.map((ev, i) => (
-                      <li key={`${ev.timestamp}-${i}`}>
-                        <strong>{ev.status}</strong>: {ev.activity}
-                        {ev.location ? ` (${ev.location})` : ""} ·{" "}
-                        {new Date(ev.timestamp).toLocaleString("en-IN")}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-            </div>
-
-            <div className="mt-4 space-y-4">
-              <Input
-                label="Courier Partner"
-                name="courierName"
-                placeholder="e.g. Blue Dart / Delhivery"
-                disabled={savingShipping}
-                value={courierName}
-                onChange={(e) => setCourierName(e.target.value)}
-              />
-
-              <Input
-                label="Tracking / AWB Number"
-                name="trackingNumber"
-                placeholder="e.g. BD849201482IN"
-                disabled={savingShipping}
-                value={trackingNumber}
-                onChange={(e) => setTrackingNumber(e.target.value)}
-              />
-
-              <Input
-                label="Tracking URL (Optional)"
-                name="trackingUrl"
-                type="url"
-                placeholder="https://..."
-                disabled={savingShipping}
-                value={trackingUrl}
-                onChange={(e) => setTrackingUrl(e.target.value)}
-              />
-
-              <Input
-                label="Estimated Delivery Date"
-                name="estimatedDeliveryDate"
-                type="date"
-                disabled={savingShipping}
-                value={estimatedDeliveryDate}
-                onChange={(e) => setEstimatedDeliveryDate(e.target.value)}
-              />
-
-              <Button
-                type="submit"
-                variant="secondary"
-                size="md"
-                fullWidth
-                disabled={savingShipping}
-              >
-                {savingShipping ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Updating Tracking...</span>
-                  </>
-                ) : (
-                  "Save Tracking Information"
-                )}
-              </Button>
-            </div>
-          </form>
-
-          {/* Panel 3: COD Payment Collection */}
+          {/* Panel 2: COD Payment Collection */}
           <form
             onSubmit={handlePaymentSubmit}
             className="rounded-3xl border border-blush/65 bg-ivory p-6 shadow-2xs"

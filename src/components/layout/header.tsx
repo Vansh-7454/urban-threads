@@ -19,7 +19,6 @@ import {
   User,
   X,
 } from "lucide-react";
-import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { DesktopNav } from "@/components/layout/desktop-nav";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { SearchBar } from "@/components/layout/search-bar";
@@ -33,7 +32,8 @@ interface HeaderProps {
   announcementText?: string;
 }
 
-export function Header({ announcementText }: HeaderProps = {}) {
+export function Header({ announcementText: _announcementText }: HeaderProps = {}) {
+  void _announcementText;
   const pathname = usePathname();
   const { cartCount, wishlistCount, hydrated, setCartDrawerOpen } = useStore();
   const { user, logout } = useAuth();
@@ -109,8 +109,6 @@ export function Header({ announcementText }: HeaderProps = {}) {
               : "border-b border-[#DCEEF9] bg-white text-[#242424]"
         }`}
       >
-        {!isOverlay ? <AnnouncementBar text={announcementText} /> : null}
-
         <div className="relative">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:h-[76px] sm:gap-4 sm:px-6 lg:px-10">
             <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">

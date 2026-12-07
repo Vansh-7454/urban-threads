@@ -25,16 +25,32 @@ import {
   ShoppingBag,
   TicketPercent,
   Users,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { useAuth } from "@/context/auth-context";
+import {
+  isNotificationSoundEnabled,
+  playNotificationSound,
+  setNotificationSoundEnabled,
+} from "@/lib/notification-sound";
 import { cn } from "@/lib/utils";
 import type { ApiResponse } from "@/types";
 import type { SerializedAdminNotification } from "@/types/admin";
 import type { PublicUser } from "@/types/auth";
+import type { StoreStatus } from "@/types/saas";
 
-const ADMIN_NAV_ITEMS = [
+interface AdminNavItem {
+  label: string;
+  href: string;
+  icon: typeof LayoutDashboard;
+  exact?: boolean;
+  onboardingOnly?: boolean;
+}
+
+const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard, exact: true },
   { label: "Products", href: "/admin/products", icon: ShoppingBag },
   { label: "Categories", href: "/admin/categories", icon: FolderTree },
@@ -46,18 +62,31 @@ const ADMIN_NAV_ITEMS = [
   { label: "Sales Analytics", href: "/admin/analytics", icon: BarChart3 },
   { label: "Reviews", href: "/admin/reviews", icon: MessageSquareQuote },
   { label: "Support & FAQs", href: "/admin/support", icon: LifeBuoy },
-  { label: "Alerts & Emails", href: "/admin/notifications", icon: Bell },
-  { label: "Launch Readiness", href: "/admin/onboarding", icon: Rocket },
+  { label: "Notifications", href: "/admin/notifications", icon: Bell },
+  {
+    label: "Launch Readiness",
+    href: "/admin/onboarding",
+    icon: Rocket,
+    onboardingOnly: true,
+  },
   { label: "Audit Logs", href: "/admin/audit-logs", icon: FileText },
   { label: "Store Settings", href: "/admin/settings", icon: Settings },
 ];
 
 interface AdminShellProps {
   adminUser: PublicUser;
+  storeStatus?: StoreStatus;
   children: ReactNode;
 }
 
-export function AdminShell({ adminUser, children }: AdminShellProps) {
+export function AdminShell({
+  adminUser,
+  storeStatus = "ACTIVE",
+  children,
+}: AdminShellProps) {
+  const visibleNavItems = ADMIN_NAV_ITEMS.filter(
+    (item) => !item.onboardingOnly || storeStatus === "ONBOARDING",
+  );
   const pathname = usePathname();
   const router = useRouter();
   const { logout } = useAuth();
@@ -72,7 +101,15 @@ export function AdminShell({ adminUser, children }: AdminShellProps) {
     SerializedAdminNotification[]
   >([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const notifRef = useRef<HTMLDivElement>(null);
+  const initializedNotifRef = useRef(false);
+  const lastUnreadNotifRef = useRef(0);
+  const lastTopNotifIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    setSoundEnabled(isNotificationSoundEnabled());
+  }, []);
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -85,8 +122,25 @@ export function AdminShell({ adminUser, children }: AdminShellProps) {
         unreadCount: number;
       }>;
       if (res.ok && payload.success) {
-        setNotifications(payload.data.notifications);
-        setUnreadCount(payload.data.unreadCount);
+        const nextList = payload.data.notifications;
+        const nextUnread = payload.data.unreadCount;
+        const nextTopId = nextList[0]?.id ?? null;
+
+        if (
+          initializedNotifRef.current &&
+          nextUnread > 0 &&
+          (nextUnread > lastUnreadNotifRef.current ||
+            (nextTopId !== null && nextTopId !== lastTopNotifIdRef.current))
+        ) {
+          playNotificationSound("admin");
+        }
+
+        initializedNotifRef.current = true;
+        lastUnreadNotifRef.current = nextUnread;
+        lastTopNotifIdRef.current = nextTopId;
+
+        setNotifications(nextList);
+        setUnreadCount(nextUnread);
       }
     } catch {
       // Ignore background notification polling errors
@@ -95,6 +149,12 @@ export function AdminShell({ adminUser, children }: AdminShellProps) {
 
   useEffect(() => {
     void fetchNotifications();
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void fetchNotifications();
+      }
+    }, 20000);
+    return () => window.clearInterval(interval);
   }, [fetchNotifications, pathname]);
 
   useEffect(() => {
@@ -208,7 +268,7 @@ export function AdminShell({ adminUser, children }: AdminShellProps) {
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
-          {ADMIN_NAV_ITEMS.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = isNavItemActive(item.href, item.exact);
             return (
@@ -317,6 +377,24 @@ export function AdminShell({ adminUser, children }: AdminShellProps) {
                           {unreadCount} unread alert{unreadCount === 1 ? "" : "s"}
                         </p>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !soundEnabled;
+                          setSoundEnabled(next);
+                          setNotificationSoundEnabled(next);
+                          if (next) playNotificationSound("admin", true);
+                        }}
+                        title={soundEnabled ? "Mute alert chime" : "Enable alert chime"}
+                        aria-label={soundEnabled ? "Mute alert chime" : "Enable alert chime"}
+                        className="rounded-full border border-[#BDE3FA] bg-white p-1.5 text-[#1677BB] transition-colors hover:bg-[#2399DC] hover:text-white cursor-pointer"
+                      >
+                        {soundEnabled ? (
+                          <Volume2 className="h-3.5 w-3.5" />
+                        ) : (
+                          <VolumeX className="h-3.5 w-3.5 text-[#526071]" />
+                        )}
+                      </button>
 
                       {unreadCount > 0 ? (
                         <button

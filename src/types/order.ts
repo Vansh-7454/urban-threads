@@ -14,6 +14,13 @@ export const ORDER_STATUSES = [
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+export const PRIMARY_ORDER_STATUSES = [
+  "PLACED",
+  "CONFIRMED",
+  "DELIVERED",
+  "CANCELLED",
+] as const;
+
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PLACED: "Order Placed",
   CONFIRMED: "Confirmed",
@@ -44,11 +51,11 @@ export const ALLOWED_ORDER_STATUS_TRANSITIONS: Record<
   OrderStatus,
   readonly OrderStatus[]
 > = {
-  PLACED: ["CONFIRMED", "PROCESSING", "CANCELLED"],
-  CONFIRMED: ["PROCESSING", "PACKED", "CANCELLED"],
-  PROCESSING: ["PACKED", "SHIPPED", "CANCELLED"],
-  PACKED: ["SHIPPED", "CANCELLED"],
-  SHIPPED: ["OUT_FOR_DELIVERY", "DELIVERED"],
+  PLACED: ["CONFIRMED", "CANCELLED"],
+  CONFIRMED: ["DELIVERED", "CANCELLED"],
+  PROCESSING: ["DELIVERED", "CANCELLED"],
+  PACKED: ["DELIVERED", "CANCELLED"],
+  SHIPPED: ["DELIVERED"],
   OUT_FOR_DELIVERY: ["DELIVERED"],
   DELIVERED: [],
   CANCELLED: [],

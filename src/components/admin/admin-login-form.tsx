@@ -86,7 +86,12 @@ export function AdminLoginForm({
         payload.data.user.role === "super_admin" && !nextPath.startsWith("/platform")
           ? "/platform"
           : nextPath;
-      router.replace(destination);
+      if (nonAdminSignedInEmail) {
+        window.location.assign(destination);
+      } else {
+        router.replace(destination);
+        router.refresh();
+      }
     } catch {
       setFormError(
         "Unable to reach the server. Please check your connection and try again.",

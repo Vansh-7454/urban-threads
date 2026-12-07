@@ -150,6 +150,21 @@ export async function ensureAuthIndexes(): Promise<void> {
       { key: { role: 1 }, name: "idx_users_role" },
       { key: { isActive: 1 }, name: "idx_users_is_active" },
     ]),
+    users
+      .createIndex(
+        { phone: 1 },
+        {
+          unique: true,
+          name: "idx_users_phone_unique",
+          partialFilterExpression: { phone: { $type: "string", $gt: "" } },
+        },
+      )
+      .catch((err) => {
+        console.warn(
+          "[indexes] Could not create unique phone index (existing duplicate phone numbers may be present):",
+          err instanceof Error ? err.message : err,
+        );
+      }),
     sessions.createIndexes([
       {
         key: { tokenHash: 1 },

@@ -17,47 +17,95 @@ interface ProductCardProps {
   priority?: boolean;
 }
 
-const CARD_THEMES = [
-  {
-    border: "border-[#BDE3FA] hover:border-[#2399DC]",
-    topBar: "bg-[#2399DC]",
-    stage: "bg-[#E8F5FC]",
-    ring: "ring-[#BDE3FA]",
-    tint: "from-[#2399DC]/15",
-    cta: "bg-[#E8F5FC] text-[#1677BB] hover:bg-[#2399DC] hover:text-white",
-  },
-  {
-    border: "border-[#FFE373] hover:border-[#EAB308]",
-    topBar: "bg-[#FFD52E]",
-    stage: "bg-[#FFF5C7]/75",
-    ring: "ring-[#FFE373]",
-    tint: "from-[#FFD52E]/18",
-    cta: "bg-[#FFF5C7] text-[#242424] hover:bg-[#FFD52E]",
-  },
-  {
-    border: "border-[#FAC1C4] hover:border-[#EF3D45]",
-    topBar: "bg-[#EF3D45]",
-    stage: "bg-[#FCE7E8]/75",
-    ring: "ring-[#FAC1C4]",
-    tint: "from-[#EF3D45]/14",
-    cta: "bg-[#FCE7E8] text-[#EF3D45] hover:bg-[#EF3D45] hover:text-white",
-  },
-  {
-    border: "border-[#A7F3D0] hover:border-[#10B981]",
-    topBar: "bg-[#10B981]",
-    stage: "bg-[#ECFDF5]/85",
-    ring: "ring-[#A7F3D0]",
-    tint: "from-[#10B981]/14",
-    cta: "bg-[#ECFDF5] text-[#047857] hover:bg-[#10B981] hover:text-white",
-  },
-] as const;
+interface Rgb {
+  r: number;
+  g: number;
+  b: number;
+}
 
-function getCardThemeIndex(seed: string): number {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+interface GarmentCardPalette {
+  cardBg: string;
+  border: string;
+  borderHover: string;
+  stageBg: string;
+  ctaBg: string;
+  ctaText: string;
+  ctaHoverBg: string;
+  sizeBorder: string;
+}
+
+function parseHexToRgb(hex: string | undefined): Rgb {
+  const cleaned = (hex ?? "").trim().replace(/^#/, "");
+  const full =
+    cleaned.length === 3
+      ? cleaned
+        .split("")
+        .map((ch) => ch + ch)
+        .join("")
+      : cleaned;
+
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) {
+    return { r: 35, g: 153, b: 220 };
   }
-  return hash % CARD_THEMES.length;
+
+  return {
+    r: parseInt(full.slice(0, 2), 16),
+    g: parseInt(full.slice(2, 4), 16),
+    b: parseInt(full.slice(4, 6), 16),
+  };
+}
+
+function toHex({ r, g, b }: Rgb): string {
+  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+  return `#${clamp(r).toString(16).padStart(2, "0")}${clamp(g).toString(16).padStart(2, "0")}${clamp(b).toString(16).padStart(2, "0")}`;
+}
+
+function mixRgb(a: Rgb, b: Rgb, weightB: number): Rgb {
+  const wA = 1 - weightB;
+  return {
+    r: a.r * wA + b.r * weightB,
+    g: a.g * wA + b.g * weightB,
+    b: a.b * wA + b.b * weightB,
+  };
+}
+
+const WHITE_RGB: Rgb = { r: 255, g: 255, b: 255 };
+const DARK_INK_RGB: Rgb = { r: 24, g: 24, b: 28 };
+const CHAMPAGNE_RGB: Rgb = { r: 196, g: 176, b: 146 };
+
+function buildGarmentCardPalette(hex: string | undefined): GarmentCardPalette {
+  const raw = parseHexToRgb(hex);
+  const luminance = 0.299 * raw.r + 0.587 * raw.g + 0.114 * raw.b;
+
+  // Very light garments (ivory/white/ecru) use a warm champagne anchor so the card stays crisp and luxurious
+  const anchor = luminance > 224 ? mixRgb(raw, CHAMPAGNE_RGB, 0.72) : raw;
+  const anchorLum = 0.299 * anchor.r + 0.587 * anchor.g + 0.114 * anchor.b;
+
+  const cardBg = toHex(mixRgb(anchor, WHITE_RGB, 0.91));
+  const stageBg = toHex(mixRgb(anchor, WHITE_RGB, 0.85));
+  const border = toHex(mixRgb(anchor, WHITE_RGB, 0.58));
+  const borderHover = toHex(mixRgb(anchor, WHITE_RGB, 0.28));
+  const ctaBg = toHex(mixRgb(anchor, WHITE_RGB, 0.81));
+  const ctaText = toHex(
+    anchorLum > 140
+      ? mixRgb(anchor, DARK_INK_RGB, 0.62)
+      : mixRgb(anchor, DARK_INK_RGB, 0.35),
+  );
+  const ctaHoverBg = toHex(
+    anchorLum > 165 ? mixRgb(anchor, DARK_INK_RGB, 0.35) : anchor,
+  );
+  const sizeBorder = toHex(mixRgb(anchor, WHITE_RGB, 0.68));
+
+  return {
+    cardBg,
+    border,
+    borderHover,
+    stageBg,
+    ctaBg,
+    ctaText,
+    ctaHoverBg,
+    sizeBorder,
+  };
 }
 
 export function ProductCard({ product, priority = false }: ProductCardProps) {
@@ -65,45 +113,43 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
   const [selectedColorIndex, setSelectedColorIndex] = useState(0);
   const [quickBuyOpen, setQuickBuyOpen] = useState(false);
   const [hasHovered, setHasHovered] = useState(false);
+  const [isCardHovered, setIsCardHovered] = useState(false);
+  const [isCtaHovered, setIsCtaHovered] = useState(false);
   const isDev = process.env.NODE_ENV === "development";
-  const theme = CARD_THEMES[getCardThemeIndex(product.slug || product.id)]!;
 
   const wishlisted = hydrated && isInWishlist(product.id);
   const activeColor = product.colors[selectedColorIndex] ?? product.colors[0];
+  const palette = buildGarmentCardPalette(activeColor?.hex);
   const primaryImageUrl =
     activeColor?.image ?? product.images[0]?.url ?? "";
   const primaryImageAlt = product.images[0]?.alt ?? product.name;
   const secondaryImage =
     product.images.length > 1 &&
-    (!activeColor?.image || activeColor.image === product.images[0]?.url)
+      (!activeColor?.image || activeColor.image === product.images[0]?.url)
       ? product.images[1]
       : undefined;
 
   return (
     <>
       <article
-        className={cn(
-          "group relative flex flex-col overflow-hidden rounded-[20px] border-2 bg-white p-2 shadow-[0_6px_18px_rgba(22,119,187,0.07)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(35,153,220,0.16)] sm:rounded-[24px] sm:p-2.5",
-          theme.border,
-        )}
-        onMouseEnter={() => setHasHovered(true)}
+        className="group relative flex flex-col overflow-hidden rounded-[20px] border-2 p-2 shadow-[0_6px_18px_rgba(36,36,36,0.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(36,36,36,0.12)] sm:rounded-[24px] sm:p-2.5"
+        style={{
+          backgroundColor: palette.cardBg,
+          borderColor: isCardHovered ? palette.borderHover : palette.border,
+        }}
+        onMouseEnter={() => {
+          setHasHovered(true);
+          setIsCardHovered(true);
+        }}
+        onMouseLeave={() => setIsCardHovered(false)}
       >
-        {/* Multi-Colour Top Editorial Stripe */}
-        <span
-          aria-hidden="true"
-          className={cn(
-            "mb-1.5 block h-1.5 w-full rounded-full sm:mb-2",
-            theme.topBar,
-          )}
-        />
-
         {/* Crisp Editorial Lookbook Image Frame */}
         <div
-          className={cn(
-            "relative aspect-[3/4] w-full overflow-hidden rounded-[14px] ring-1 sm:rounded-[18px]",
-            theme.stage,
-            theme.ring,
-          )}
+          className="relative aspect-[3/4] w-full overflow-hidden rounded-[14px] ring-1 transition-colors duration-300 sm:rounded-[18px]"
+          style={{
+            backgroundColor: palette.stageBg,
+            boxShadow: `inset 0 0 0 1px ${palette.border}`,
+          }}
         >
           <Link
             href={`/product/${product.slug}`}
@@ -116,10 +162,11 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                 alt={primaryImageAlt}
                 fill
                 priority={priority}
+                quality={95}
                 unoptimized={isDev}
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 className={cn(
-                  "object-cover object-top brightness-[1.03] saturate-[1.08] transition-transform duration-500 ease-out",
+                  "object-cover object-top contrast-[1.03] saturate-[1.04] transition-transform duration-500 ease-out",
                   !secondaryImage && "group-hover:scale-[1.04]",
                 )}
               />
@@ -130,22 +177,14 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                 src={secondaryImage.url}
                 alt={secondaryImage.alt}
                 fill
+                quality={95}
                 loading={hasHovered || priority ? "eager" : "lazy"}
                 unoptimized={isDev}
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                className="z-10 bg-white object-cover object-top brightness-[1.03] saturate-[1.08] opacity-0 transition-all duration-500 ease-out group-hover:scale-[1.04] group-hover:opacity-100"
+                className="z-10 bg-white object-cover object-top contrast-[1.03] saturate-[1.04] opacity-0 transition-all duration-500 ease-out group-hover:scale-[1.04] group-hover:opacity-100"
               />
             ) : null}
           </Link>
-
-          {/* Subtle Theme-Tinted Bottom Vignette */}
-          <div
-            aria-hidden="true"
-            className={cn(
-              "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-14 bg-gradient-to-t to-transparent",
-              theme.tint,
-            )}
-          />
 
           {/* Vibrant Editorial Badges */}
           <div className="pointer-events-none absolute top-2.5 left-2.5 z-20 flex flex-wrap gap-1.5">
@@ -205,7 +244,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
           </div>
 
           {/* Colour Swatches + Compact Size Pill Strip */}
-          <div className="mt-2 flex items-center justify-between gap-1.5 rounded-xl bg-[#F4F8FB] px-2 py-1 sm:mt-2.5 sm:gap-2 sm:px-2.5 sm:py-1.5">
+          <div className="mt-2 flex items-center justify-between gap-1.5 rounded-xl bg-white/80 px-2 py-1 sm:mt-2.5 sm:gap-2 sm:px-2.5 sm:py-1.5">
             <div className="flex flex-wrap items-center gap-1 sm:gap-1.5" aria-label="Available colours">
               {product.colors.map((color, idx) => {
                 const isSelected = idx === selectedColorIndex;
@@ -220,8 +259,8 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                     className={cn(
                       "flex h-4.5 w-4.5 items-center justify-center rounded-full border p-[1.5px] transition-all cursor-pointer",
                       isSelected
-                        ? "border-[#2399DC] ring-1 ring-[#2399DC]"
-                        : "border-transparent hover:border-[#2399DC]/50",
+                        ? "border-[#242424] ring-1 ring-[#242424]/40"
+                        : "border-transparent hover:border-[#242424]/40",
                     )}
                   >
                     <span
@@ -233,22 +272,31 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
               })}
             </div>
 
-            <span className="truncate rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#1677BB] border border-[#DCEEF9]">
+            <span
+              className="truncate rounded-full border bg-white px-2 py-0.5 text-[10px] font-bold"
+              style={{
+                borderColor: palette.sizeBorder,
+                color: palette.ctaText,
+              }}
+            >
               {product.sizes.length > 1
                 ? `${product.sizes[0]}–${product.sizes[product.sizes.length - 1]}`
                 : product.sizes[0]}
             </span>
           </div>
 
-          {/* Always-Consistent Theme Quick Add CTA */}
+          {/* Always-Consistent Garment-Tinted Quick Add CTA */}
           {product.stock > 0 ? (
             <button
               type="button"
               onClick={() => setQuickBuyOpen(true)}
-              className={cn(
-                "mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold tracking-wide uppercase transition-colors cursor-pointer",
-                theme.cta,
-              )}
+              onMouseEnter={() => setIsCtaHovered(true)}
+              onMouseLeave={() => setIsCtaHovered(false)}
+              className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold tracking-wide uppercase transition-colors duration-200 cursor-pointer"
+              style={{
+                backgroundColor: isCtaHovered ? palette.ctaHoverBg : palette.ctaBg,
+                color: isCtaHovered ? "#FFFFFF" : palette.ctaText,
+              }}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
               <span>Quick Add</span>

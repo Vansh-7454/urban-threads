@@ -25,8 +25,30 @@ export const SESSION_COOKIE_NAME = "ut_session" as const;
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
 export const SESSION_REMEMBER_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
-const BCRYPT_SALT_ROUNDS = 12;
+const BCRYPT_SALT_ROUNDS = 10;
 const ACTIVITY_UPDATE_THRESHOLD_MS = 60 * 1000; // 1 minute
+const SESSION_CACHE_TTL_MS = 15 * 1000; // 15 seconds
+
+interface CachedSessionEntry {
+  session: ValidatedSession;
+  cachedUntilMs: number;
+}
+
+declare global {
+  var __utSessionCache: Map<string, CachedSessionEntry> | undefined;
+}
+
+const sessionCache =
+  globalThis.__utSessionCache ??
+  (globalThis.__utSessionCache = new Map<string, CachedSessionEntry>());
+
+export function invalidateUserSessionCache(userIdHex: string): void {
+  for (const [hash, entry] of sessionCache.entries()) {
+    if (entry.session.user.id === userIdHex) {
+      sessionCache.delete(hash);
+    }
+  }
+}
 
 let cachedDummyPasswordHashPromise: Promise<string> | null = null;
 
@@ -105,6 +127,9 @@ export async function createSession(
     ? SESSION_REMEMBER_MAX_AGE_SECONDS
     : SESSION_MAX_AGE_SECONDS;
 
+  const cookieStore = await cookies();
+  const previousRawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+
   const rawToken = generateSecureToken(32);
   const tokenHash = hashOpaqueToken(rawToken);
   const now = new Date();
@@ -114,6 +139,16 @@ export async function createSession(
     COLLECTIONS.SESSIONS,
   );
 
+  if (previousRawToken) {
+    try {
+      const previousHash = hashOpaqueToken(previousRawToken);
+      sessionCache.delete(previousHash);
+      await sessions.deleteOne({ tokenHash: previousHash });
+    } catch {
+      // Ignore invalid legacy token during session rotation
+    }
+  }
+
   await sessions.insertOne({
     userId,
     tokenHash,
@@ -122,7 +157,6 @@ export async function createSession(
     lastActivityAt: now,
   });
 
-  const cookieStore = await cookies();
   cookieStore.set(
     SESSION_COOKIE_NAME,
     rawToken,
@@ -150,15 +184,23 @@ export async function validateSession(
     return null;
   }
 
-  const now = new Date();
+  const nowMs = Date.now();
+  const cached = sessionCache.get(tokenHash);
+  if (cached && cached.cachedUntilMs > nowMs) {
+    return cached.session;
+  }
+
+  const now = new Date(nowMs);
   const sessions = await getCollection<SessionDocument>(COLLECTIONS.SESSIONS);
   const session = await sessions.findOne({ tokenHash });
 
   if (!session) {
+    sessionCache.delete(tokenHash);
     return null;
   }
 
   if (session.expiresAt.getTime() <= now.getTime()) {
+    sessionCache.delete(tokenHash);
     await sessions.deleteOne({ _id: session._id });
     return null;
   }
@@ -167,6 +209,7 @@ export async function validateSession(
   const user = await users.findOne({ _id: session.userId });
 
   if (!user || !user.isActive) {
+    sessionCache.delete(tokenHash);
     await sessions.deleteOne({ _id: session._id });
     return null;
   }
@@ -177,14 +220,24 @@ export async function validateSession(
   ) {
     void sessions
       .updateOne({ _id: session._id }, { $set: { lastActivityAt: now } })
-      .catch(() => {});
+      .catch(() => { });
   }
 
-  return {
+  const validated: ValidatedSession = {
     sessionId: session._id.toHexString(),
     expiresAt: session.expiresAt.toISOString(),
     user: toPublicUser(user),
   };
+
+  if (sessionCache.size > 500) {
+    sessionCache.clear();
+  }
+  sessionCache.set(tokenHash, {
+    session: validated,
+    cachedUntilMs: Math.min(nowMs + SESSION_CACHE_TTL_MS, session.expiresAt.getTime()),
+  });
+
+  return validated;
 }
 
 /**
@@ -240,6 +293,7 @@ export async function deleteSession(): Promise<void> {
   if (rawToken && isMongoConfigured()) {
     try {
       const tokenHash = hashOpaqueToken(rawToken);
+      sessionCache.delete(tokenHash);
       const sessions = await getCollection<SessionDocument>(
         COLLECTIONS.SESSIONS,
       );
@@ -256,6 +310,7 @@ export async function deleteSession(): Promise<void> {
  * Revokes all active database sessions belonging to a user (e.g. after password reset).
  */
 export async function deleteAllUserSessions(userId: ObjectId): Promise<void> {
+  invalidateUserSessionCache(userId.toHexString());
   if (!isMongoConfigured()) return;
   const sessions = await getCollection<SessionDocument>(COLLECTIONS.SESSIONS);
   await sessions.deleteMany({ userId });

@@ -9,7 +9,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
 import type { ApiResponse } from "@/types";
 import type { PublicUser } from "@/types/auth";
 
@@ -24,7 +23,6 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const router = useRouter();
   const [user, setUser] = useState<PublicUser | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -72,14 +70,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Proceed with local state cleanup even if network fails
       } finally {
         setUser(null);
-        if (options?.redirectTo) {
-          router.replace(options.redirectTo);
-        } else {
-          router.refresh();
+        if (typeof window !== "undefined") {
+          if (options?.redirectTo) {
+            window.location.assign(options.redirectTo);
+          } else {
+            window.location.reload();
+          }
         }
       }
     },
-    [router],
+    [],
   );
 
   const value = useMemo<AuthContextValue>(

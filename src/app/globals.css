@@ -13,19 +13,19 @@
   --color-ink-dark: #242424;      /* Dark Text */
 
   /* Remapped Semantic Design System Tokens (used across Storefront, Account, Checkout & Admin) */
-  --color-background: #f8fafc;    /* Clean Airy White Canvas */
+  --color-background: #f4f7fb;    /* Crisp Airy Canvas so White Cards Pop */
   --color-ivory: #ffffff;         /* Pure Warm White Surface */
-  --color-peach: #e8f5fc;         /* Soft Blue Tint Surface */
-  --color-blush: #d6e4f0;         /* Crisp Sky Border */
+  --color-peach: #e8f5fc;         /* Soft Sky Tint Surface */
+  --color-blush: #cbd5e1;         /* Crisp Neutral-Slate Border */
   --color-mauve: #ffd52e;         /* Sunshine Yellow Highlight */
-  --color-plum: #2399dc;          /* Bright Sky Blue Primary Interactive */
-  --color-aubergine: #1677bb;     /* Deep Blue Strong Contrast / Nav / Dark Accent */
+  --color-plum: #1677bb;          /* Rich Interactive Brand Blue */
+  --color-aubergine: #18181b;     /* Crisp Deep Charcoal-Black Ink for Headings & Prices */
   --color-caramel: #ef3d45;       /* Vibrant Red Promo / Sale / Urgent CTA */
   --color-taupe: #cbd5e1;         /* Subtle Neutral Border */
   --color-silver: #e2e8f0;        /* Hairline Divider */
-  --color-sage: #2399dc;          /* Primary Brand Blue Accent */
+  --color-sage: #10b981;          /* Fresh Emerald Accent */
   --color-sand: #fff5c7;          /* Pale Yellow Soft Tint */
-  --color-charcoal: #242424;      /* Crisp Dark Ink Text */
+  --color-charcoal: #242424;      /* Crisp Dark Body Ink */
 
   --color-surface: #ffffff;
   --color-surface-muted: #e8f5fc;

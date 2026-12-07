@@ -25,10 +25,14 @@ export default async function RegisterPage({
   searchParams,
 }: RegisterPageProps) {
   const params = await searchParams;
-  const nextPath = sanitizeRedirectPath(params.next, "/account");
+  const rawNext = sanitizeRedirectPath(params.next, "/account");
+  const nextPath =
+    rawNext.startsWith("/admin") || rawNext.startsWith("/platform")
+      ? "/account"
+      : rawNext;
 
   const currentUser = await getCurrentUser();
-  if (currentUser) {
+  if (currentUser?.role === "customer") {
     redirect(nextPath);
   }
 

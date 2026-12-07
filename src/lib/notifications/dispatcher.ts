@@ -5,7 +5,6 @@ import { buildAdminAlertEmailTemplate } from "@/lib/email/templates/admin-alert"
 import { buildOrderCancelledEmailTemplate } from "@/lib/email/templates/order-cancelled";
 import { buildOrderConfirmationEmailTemplate } from "@/lib/email/templates/order-confirmation";
 import { buildOrderDeliveredEmailTemplate } from "@/lib/email/templates/order-delivered";
-import { buildOrderShippedEmailTemplate } from "@/lib/email/templates/order-shipped";
 import { buildOrderStatusEmailTemplate } from "@/lib/email/templates/order-status";
 import { buildPasswordResetEmailTemplate } from "@/lib/email/templates/password-reset";
 import { buildWelcomeEmailTemplate } from "@/lib/email/templates/welcome";
@@ -15,11 +14,10 @@ import { getStoreSettings } from "@/lib/services/admin-settings";
 import { emailSchema } from "@/lib/validation";
 import type { SerializedInventoryLog } from "@/types/admin";
 import type { PublicUser } from "@/types/auth";
-import {
-  ORDER_STATUS_LABELS,
-  type OrderStatus,
-  type SerializedAdminOrder,
-  type SerializedCustomerOrder,
+import type {
+  OrderStatus,
+  SerializedAdminOrder,
+  SerializedCustomerOrder,
 } from "@/types/order";
 
 function formatINRText(amount: number): string {
@@ -97,23 +95,8 @@ export async function notifyCustomerRegistered(user: PublicUser): Promise<void> 
     preferencesUrl: `${appUrl}/account/notifications`,
   });
 
+  // Only send welcome email if email delivery is configured; skip noisy bell alerts on sign-up.
   await Promise.allSettled([
-    emitCustomerNotification({
-      userIdHex: user.id,
-      type: "WELCOME",
-      title: "Welcome to URBAN THREADS",
-      message:
-        "Your showroom account is ready. Track orders, save addresses, and manage alerts here.",
-      href: "/account/notifications",
-      dedupeKey: `welcome:${user.id}`,
-    }),
-    emitAdminNotification({
-      type: "NEW_CUSTOMER",
-      title: "New Customer Registered",
-      message: `${user.fullName} (${user.email}) created a showroom account.`,
-      href: `/admin/customers/${user.id}`,
-      dedupeKey: `user_registered:${user.id}`,
-    }),
     sendAndRecordEmail({
       dedupeKey: `email:welcome:${user.id}`,
       template: "welcome",
@@ -250,60 +233,42 @@ export async function notifyOrderStatusChanged(params: {
 }): Promise<void> {
   if (params.previousStatus === params.newStatus) return;
 
-  const appUrl = getAppUrl();
-  const orderUrl = `${appUrl}/account/orders/${encodeURIComponent(params.order.orderNumber)}`;
-  const statusLabel = ORDER_STATUS_LABELS[params.newStatus];
-
-  let notifType:
-    | "ORDER_STATUS"
-    | "ORDER_SHIPPED"
-    | "ORDER_DELIVERED" = "ORDER_STATUS";
-  let templateName: "order-status" | "order-shipped" | "order-delivered" =
-    "order-status";
-  let title = `Order ${params.order.orderNumber}: ${statusLabel}`;
-  let message = `Your order status is now ${statusLabel}.${params.note ? ` ${params.note}` : ""}`;
-
-  let rendered = buildOrderStatusEmailTemplate({
-    customerName: params.order.customerSnapshot.fullName,
-    orderNumber: params.order.orderNumber,
-    newStatus: params.newStatus,
-    totalAmount: params.order.totalAmount,
-    note: params.note,
-    orderUrl,
-  });
-
-  if (params.newStatus === "SHIPPED") {
-    notifType = "ORDER_SHIPPED";
-    templateName = "order-shipped";
-    title = `Order ${params.order.orderNumber} Shipped`;
-    message = params.order.shippingInfo.courierName
-      ? `Dispatched via ${params.order.shippingInfo.courierName}${params.order.shippingInfo.trackingNumber ? ` (#${params.order.shippingInfo.trackingNumber})` : ""}.`
-      : `Your order ${params.order.orderNumber} has shipped and is on its way.`;
-    rendered = buildOrderShippedEmailTemplate({
-      customerName: params.order.customerSnapshot.fullName,
-      orderNumber: params.order.orderNumber,
-      totalAmount: params.order.totalAmount,
-      courierName: params.order.shippingInfo.courierName,
-      trackingNumber: params.order.shippingInfo.trackingNumber,
-      trackingUrl: params.order.shippingInfo.trackingUrl,
-      estimatedDeliveryDate: params.order.shippingInfo.estimatedDeliveryDate,
-      orderUrl,
-    });
-  } else if (params.newStatus === "DELIVERED") {
-    notifType = "ORDER_DELIVERED";
-    templateName = "order-delivered";
-    title = `Order ${params.order.orderNumber} Delivered`;
-    message = `Your order ${params.order.orderNumber} has been delivered. Thank you for choosing URBAN THREADS.`;
-    rendered = buildOrderDeliveredEmailTemplate({
-      customerName: params.order.customerSnapshot.fullName,
-      orderNumber: params.order.orderNumber,
-      totalAmount: params.order.totalAmount,
-      paymentMethod: params.order.paymentMethod,
-      orderUrl,
-    });
+  // Only notify customers for the two core fulfillment milestones: CONFIRMED and DELIVERED.
+  if (params.newStatus !== "CONFIRMED" && params.newStatus !== "DELIVERED") {
+    return;
   }
 
-  const tasks: Array<Promise<unknown>> = [
+  const appUrl = getAppUrl();
+  const orderUrl = `${appUrl}/account/orders/${encodeURIComponent(params.order.orderNumber)}`;
+
+  const isDelivered = params.newStatus === "DELIVERED";
+  const notifType = isDelivered ? "ORDER_DELIVERED" : "ORDER_STATUS";
+  const templateName = isDelivered ? "order-delivered" : "order-status";
+  const title = isDelivered
+    ? `Order ${params.order.orderNumber} Delivered`
+    : `Order ${params.order.orderNumber} Confirmed`;
+  const message = isDelivered
+    ? `Your order ${params.order.orderNumber} has been delivered. Thank you for choosing URBAN THREADS.`
+    : `Your order ${params.order.orderNumber} has been confirmed by our team.${params.note ? ` ${params.note}` : ""}`;
+
+  const rendered = isDelivered
+    ? buildOrderDeliveredEmailTemplate({
+        customerName: params.order.customerSnapshot.fullName,
+        orderNumber: params.order.orderNumber,
+        totalAmount: params.order.totalAmount,
+        paymentMethod: params.order.paymentMethod,
+        orderUrl,
+      })
+    : buildOrderStatusEmailTemplate({
+        customerName: params.order.customerSnapshot.fullName,
+        orderNumber: params.order.orderNumber,
+        newStatus: params.newStatus,
+        totalAmount: params.order.totalAmount,
+        note: params.note,
+        orderUrl,
+      });
+
+  await Promise.allSettled([
     emitCustomerNotification({
       userIdHex: params.order.userId,
       type: notifType,
@@ -324,71 +289,17 @@ export async function notifyOrderStatusChanged(params: {
       userIdHex: params.order.userId,
       orderNumber: params.order.orderNumber,
     }),
-  ];
-
-  if (params.newStatus === "SHIPPED" || params.newStatus === "DELIVERED") {
-    tasks.push(
-      emitAdminNotification({
-        type: "ORDER_STATUS",
-        title: `Order ${params.order.orderNumber} ${statusLabel}`,
-        message: `Order ${params.order.orderNumber} moved to ${statusLabel} by ${params.updatedByName}.`,
-        href: `/admin/orders/${params.order.orderNumber}`,
-        dedupeKey: `order_status:${params.order.orderNumber}:${params.newStatus}`,
-      }),
-    );
-  }
-
-  await Promise.allSettled(tasks);
+  ]);
 }
 
 /**
- * Dispatches tracking updates when courier details are attached or revised on a
- * shipped/out-for-delivery order.
+ * Courier tracking notifications are intentionally disabled because the store
+ * uses the simplified 3-step order flow (Placed -> Confirmed -> Delivered).
  */
-export async function notifyOrderShippingUpdated(params: {
+export async function notifyOrderShippingUpdated(_params: {
   order: SerializedAdminOrder;
 }): Promise<void> {
-  if (!params.order.shippingInfo.trackingNumber && !params.order.shippingInfo.courierName) {
-    return;
-  }
-
-  const appUrl = getAppUrl();
-  const orderUrl = `${appUrl}/account/orders/${encodeURIComponent(params.order.orderNumber)}`;
-  const trackKey = `${params.order.shippingInfo.courierName ?? ""}:${params.order.shippingInfo.trackingNumber ?? ""}`;
-
-  const rendered = buildOrderShippedEmailTemplate({
-    customerName: params.order.customerSnapshot.fullName,
-    orderNumber: params.order.orderNumber,
-    totalAmount: params.order.totalAmount,
-    courierName: params.order.shippingInfo.courierName,
-    trackingNumber: params.order.shippingInfo.trackingNumber,
-    trackingUrl: params.order.shippingInfo.trackingUrl,
-    estimatedDeliveryDate: params.order.shippingInfo.estimatedDeliveryDate,
-    orderUrl,
-  });
-
-  await Promise.allSettled([
-    emitCustomerNotification({
-      userIdHex: params.order.userId,
-      type: "ORDER_SHIPPED",
-      title: `Tracking Updated for ${params.order.orderNumber}`,
-      message: `${params.order.shippingInfo.courierName ?? "Courier"}${params.order.shippingInfo.trackingNumber ? ` · Tracking #${params.order.shippingInfo.trackingNumber}` : ""}`,
-      href: `/account/orders/${encodeURIComponent(params.order.orderNumber)}`,
-      orderNumber: params.order.orderNumber,
-      dedupeKey: `order_tracking:${params.order.orderNumber}:${trackKey}`,
-    }),
-    sendAndRecordEmail({
-      dedupeKey: `email:order_tracking:${params.order.orderNumber}:${trackKey}`,
-      template: "order-shipped",
-      category: "transactional",
-      to: params.order.customerSnapshot.email,
-      subject: rendered.subject,
-      html: rendered.html,
-      text: rendered.text,
-      userIdHex: params.order.userId,
-      orderNumber: params.order.orderNumber,
-    }),
-  ]);
+  void _params;
 }
 
 /**
@@ -415,7 +326,7 @@ export async function notifyOrderCancelled(params: {
     shopUrl: `${appUrl}/shop`,
   });
 
-  await Promise.allSettled([
+  const tasks: Array<Promise<unknown>> = [
     emitCustomerNotification({
       userIdHex: params.order.userId,
       type: "ORDER_CANCELLED",
@@ -439,32 +350,40 @@ export async function notifyOrderCancelled(params: {
       userIdHex: params.order.userId,
       orderNumber: params.order.orderNumber,
     }),
-    emitAdminNotification({
-      type: "ORDER_CANCELLED",
-      title: `Order Cancelled: ${params.order.orderNumber}`,
-      message: `${params.actorName} (${params.cancelledByRole}) cancelled order ${params.order.orderNumber}.${params.reason ? ` Reason: ${params.reason}` : ""}`,
-      href: `/admin/orders/${params.order.orderNumber}`,
-      dedupeKey: `order_cancelled:${params.order.orderNumber}`,
-    }),
-    sendAdminAlertEmailSafe({
-      dedupeKey: `email:admin_order_cancelled:${params.order.orderNumber}`,
-      alertCategory: "Order Cancellation",
-      title: `Order Cancelled: ${params.order.orderNumber}`,
-      message: `Order ${params.order.orderNumber} was cancelled by ${params.actorName} (${params.cancelledByRole}). Reserved stock has been restored.`,
-      details: [
-        { label: "Order Number", value: params.order.orderNumber },
-        { label: "Customer", value: params.order.customerSnapshot.fullName },
-        {
-          label: "Order Value",
-          value: formatINRText(params.order.totalAmount),
-        },
-        ...(params.reason ? [{ label: "Reason", value: params.reason }] : []),
-      ],
-      actionLabel: "Inspect Cancelled Order",
-      actionUrl: adminOrderUrl,
-      orderNumber: params.order.orderNumber,
-    }),
-  ]);
+  ];
+
+  // Only alert admin when a customer cancels an order (avoid notifying admin of their own action).
+  if (params.cancelledByRole === "customer") {
+    tasks.push(
+      emitAdminNotification({
+        type: "ORDER_CANCELLED",
+        title: `Order Cancelled by Customer: ${params.order.orderNumber}`,
+        message: `${params.actorName} cancelled order ${params.order.orderNumber}.${params.reason ? ` Reason: ${params.reason}` : ""}`,
+        href: `/admin/orders/${params.order.orderNumber}`,
+        dedupeKey: `order_cancelled:${params.order.orderNumber}`,
+      }),
+      sendAdminAlertEmailSafe({
+        dedupeKey: `email:admin_order_cancelled:${params.order.orderNumber}`,
+        alertCategory: "Order Cancellation",
+        title: `Order Cancelled: ${params.order.orderNumber}`,
+        message: `Order ${params.order.orderNumber} was cancelled by ${params.actorName}. Reserved stock has been restored.`,
+        details: [
+          { label: "Order Number", value: params.order.orderNumber },
+          { label: "Customer", value: params.order.customerSnapshot.fullName },
+          {
+            label: "Order Value",
+            value: formatINRText(params.order.totalAmount),
+          },
+          ...(params.reason ? [{ label: "Reason", value: params.reason }] : []),
+        ],
+        actionLabel: "Inspect Cancelled Order",
+        actionUrl: adminOrderUrl,
+        orderNumber: params.order.orderNumber,
+      }),
+    );
+  }
+
+  await Promise.allSettled(tasks);
 }
 
 /**
@@ -541,18 +460,11 @@ export async function notifyProductStockAlert(params: {
 }
 
 /**
- * Records an in-app admin notification when stock is adjusted manually in the
- * warehouse inventory tool.
+ * Manual admin inventory edits are already logged in inventory logs; no bell
+ * notification is emitted so the admin bell stays focused on actionable events.
  */
 export async function notifyAdminInventoryAdjustment(
-  log: SerializedInventoryLog,
+  _log: SerializedInventoryLog,
 ): Promise<void> {
-  const deltaText = log.delta >= 0 ? `+${log.delta}` : String(log.delta);
-  await emitAdminNotification({
-    type: "INVENTORY_ADJUSTMENT",
-    title: `Inventory Updated: ${log.productName}`,
-    message: `${log.variantSku || log.sku} adjusted ${log.previousStock} → ${log.newStock} (${deltaText}) by ${log.adminName}. Reason: ${log.reason}`,
-    href: "/admin/inventory",
-    dedupeKey: `inv_log:${log.id}`,
-  });
+  void _log;
 }

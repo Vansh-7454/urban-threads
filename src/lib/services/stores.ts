@@ -221,11 +221,24 @@ export async function updateSaasPlan(
   return serializeSaasPlan(updated);
 }
 
+declare global {
+  var __utPrimaryStoreCache:
+    | { store: StoreDocument; expiresAt: number }
+    | undefined;
+}
+
+const PRIMARY_STORE_CACHE_TTL_MS = 60 * 1000; // 60 seconds
+
 /**
  * Ensures the canonical primary URBAN THREADS flagship store exists in `stores`
  * without altering any existing products, categories, users, or orders.
  */
 export async function ensurePrimaryStore(): Promise<StoreDocument> {
+  const cached = globalThis.__utPrimaryStoreCache;
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.store;
+  }
+
   await ensurePhase14Indexes();
   await ensureDefaultSaasPlans();
   const storesCol = await getCollection<StoreDocument>(COLLECTIONS.STORES);
@@ -233,6 +246,13 @@ export async function ensurePrimaryStore(): Promise<StoreDocument> {
   const existing = await storesCol.findOne({
     $or: [{ isPrimary: true }, { slug: PRIMARY_STORE_SLUG }],
   });
+  if (existing) {
+    globalThis.__utPrimaryStoreCache = {
+      store: existing,
+      expiresAt: Date.now() + PRIMARY_STORE_CACHE_TTL_MS,
+    };
+    return existing;
+  }
   if (existing) return existing;
 
   const now = new Date();

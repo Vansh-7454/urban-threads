@@ -8,7 +8,12 @@ export const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .email("Please enter a valid email address");
+  .max(254, "Email address is too long")
+  .email("Please enter a valid email address")
+  .regex(
+    /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/,
+    "Please enter a valid email address with a domain (e.g. name@example.com)",
+  );
 
 export const passwordSchema = z
   .string()
@@ -18,7 +23,16 @@ export const passwordSchema = z
 export const indianPhoneSchema = z
   .string()
   .trim()
-  .regex(/^[6-9]\d{9}$/, "Please enter a valid 10-digit Indian mobile number");
+  .regex(/^\d+$/, "Mobile number must contain only numeric digits (0–9)")
+  .length(10, "Mobile number must be exactly 10 digits")
+  .regex(
+    /^[6-9]\d{9}$/,
+    "Indian mobile number must start with 6, 7, 8, or 9",
+  )
+  .refine(
+    (value) => !/^(\d)\1{9}$/.test(value),
+    "Please enter a valid mobile number (all repeated digits are not allowed)",
+  );
 
 export const indianPincodeSchema = z
   .string()

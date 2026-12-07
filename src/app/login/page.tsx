@@ -28,11 +28,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   const currentUser = await getCurrentUser();
   if (currentUser) {
-    if (nextPath === "/account") {
-      if (currentUser.role === "super_admin") redirect("/platform");
-      if (currentUser.role === "admin") redirect("/admin");
-    }
-    redirect(nextPath);
+    if (currentUser.role === "super_admin") redirect("/platform");
+    if (currentUser.role === "admin") redirect("/admin");
+    const safeCustomerNext =
+      nextPath.startsWith("/admin") || nextPath.startsWith("/platform")
+        ? "/account"
+        : nextPath;
+    redirect(safeCustomerNext);
   }
 
   return (

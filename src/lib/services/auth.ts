@@ -8,6 +8,7 @@ import {
   createSession,
   deleteAllUserSessions,
   hashPassword,
+  invalidateUserSessionCache,
   verifyDummyPassword,
   verifyPassword,
 } from "@/lib/auth";
@@ -60,6 +61,14 @@ function parseInput<T>(schema: z.ZodType<T>, rawInput: unknown): T {
   return parsed.data;
 }
 
+function buildPhoneMatchVariants(phone: string): string[] {
+  const digits = phone.replace(/\D/g, "").slice(-10);
+  if (!digits) return [phone];
+  return Array.from(
+    new Set([digits, `+91${digits}`, `+91 ${digits}`, `91${digits}`, `0${digits}`]),
+  );
+}
+
 /**
  * Registers a new customer account (`role: "customer"`), hashes the password,
  * creates an HTTP-only database session, and returns the public user DTO.
@@ -69,18 +78,42 @@ export async function registerCustomer(rawInput: unknown): Promise<PublicUser> {
   await assertAuthReady();
 
   const users = await getCollection<UserDocument>(COLLECTIONS.USERS);
-  const existing = await users.findOne(
-    { email: data.email },
-    { projection: { _id: 1 } },
-  );
+  const phoneVariants = buildPhoneMatchVariants(data.phone);
+  const existingMatches = await users
+    .find(
+      {
+        $or: [{ email: data.email }, { phone: { $in: phoneVariants } }],
+      },
+      { projection: { _id: 1, email: 1, phone: 1 } },
+    )
+    .toArray();
 
-  if (existing) {
-    throw new ServiceError(
-      "CONFLICT",
-      "An account with this email address already exists.",
-      409,
-      { email: ["An account with this email address already exists"] },
+  if (existingMatches.length > 0) {
+    const emailTaken = existingMatches.some((u) => u.email === data.email);
+    const phoneTaken = existingMatches.some((u) =>
+      phoneVariants.includes((u.phone ?? "").trim()),
     );
+
+    const conflictDetails: Record<string, string[]> = {};
+    if (emailTaken) {
+      conflictDetails.email = [
+        "An account with this email address already exists",
+      ];
+    }
+    if (phoneTaken) {
+      conflictDetails.phone = [
+        "This mobile number is already registered with another account",
+      ];
+    }
+
+    const message =
+      emailTaken && phoneTaken
+        ? "An account with this email address and mobile number already exists."
+        : phoneTaken
+          ? "This mobile number is already registered with another account."
+          : "An account with this email address already exists.";
+
+    throw new ServiceError("CONFLICT", message, 409, conflictDetails);
   }
 
   const passwordHash = await hashPassword(data.password);
@@ -110,6 +143,23 @@ export async function registerCustomer(rawInput: unknown): Promise<PublicUser> {
     await users.insertOne(userDoc);
   } catch (error) {
     if (error instanceof MongoServerError && error.code === 11000) {
+      const keyPattern = (error.keyPattern ?? {}) as Record<string, unknown>;
+      const isPhoneDuplicate =
+        "phone" in keyPattern || error.message.includes("idx_users_phone_unique");
+
+      if (isPhoneDuplicate) {
+        throw new ServiceError(
+          "CONFLICT",
+          "This mobile number is already registered with another account.",
+          409,
+          {
+            phone: [
+              "This mobile number is already registered with another account",
+            ],
+          },
+        );
+      }
+
       throw new ServiceError(
         "CONFLICT",
         "An account with this email address already exists.",
@@ -252,20 +302,61 @@ export async function updateCustomerProfile(
   const fullName = `${firstName} ${lastName}`.replace(/\s+/g, " ").trim();
   const now = new Date();
 
+  const userObjectId = new ObjectId(authenticatedUserId);
   const users = await getCollection<UserDocument>(COLLECTIONS.USERS);
-  const updated = await users.findOneAndUpdate(
-    { _id: new ObjectId(authenticatedUserId), isActive: true },
+
+  const phoneVariants = buildPhoneMatchVariants(data.phone);
+  const conflictingPhoneOwner = await users.findOne(
     {
-      $set: {
-        firstName,
-        lastName,
-        fullName,
-        phone: data.phone,
-        updatedAt: now,
-      },
+      _id: { $ne: userObjectId },
+      phone: { $in: phoneVariants },
     },
-    { returnDocument: "after" },
+    { projection: { _id: 1 } },
   );
+
+  if (conflictingPhoneOwner) {
+    throw new ServiceError(
+      "CONFLICT",
+      "This mobile number is already registered with another account.",
+      409,
+      {
+        phone: [
+          "This mobile number is already registered with another account",
+        ],
+      },
+    );
+  }
+
+  let updated: UserDocument | null;
+  try {
+    updated = await users.findOneAndUpdate(
+      { _id: userObjectId, isActive: true },
+      {
+        $set: {
+          firstName,
+          lastName,
+          fullName,
+          phone: data.phone,
+          updatedAt: now,
+        },
+      },
+      { returnDocument: "after" },
+    );
+  } catch (error) {
+    if (error instanceof MongoServerError && error.code === 11000) {
+      throw new ServiceError(
+        "CONFLICT",
+        "This mobile number is already registered with another account.",
+        409,
+        {
+          phone: [
+            "This mobile number is already registered with another account",
+          ],
+        },
+      );
+    }
+    throw error;
+  }
 
   if (!updated) {
     throw new ServiceError(
@@ -275,6 +366,7 @@ export async function updateCustomerProfile(
     );
   }
 
+  invalidateUserSessionCache(authenticatedUserId);
   return toPublicUser(updated);
 }
 

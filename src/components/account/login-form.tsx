@@ -21,7 +21,7 @@ export function LoginForm({
   passwordResetSuccess = false,
 }: LoginFormProps) {
   const router = useRouter();
-  const { setUser } = useAuth();
+  const { user: currentUser, setUser } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -101,9 +101,19 @@ export function LoginForm({
           : payload.data.user.role === "admin"
             ? "/admin"
             : "/account";
+      const safeCustomerNext =
+        payload.data.user.role === "customer" &&
+        (nextPath.startsWith("/admin") || nextPath.startsWith("/platform"))
+          ? "/account"
+          : nextPath;
       const destination =
-        nextPath === "/account" ? roleDefault : nextPath;
-      router.replace(destination);
+        safeCustomerNext === "/account" ? roleDefault : safeCustomerNext;
+      if (currentUser && currentUser.id !== payload.data.user.id) {
+        window.location.assign(destination);
+      } else {
+        router.replace(destination);
+        router.refresh();
+      }
     } catch {
       setFormError(
         "Unable to reach the server. Please check your connection and try again.",
