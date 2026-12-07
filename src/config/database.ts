@@ -1,0 +1,37 @@
+export const DEFAULT_DB_NAME = "urban_threads" as const;
+
+export const COLLECTIONS = {
+  USERS: "users",
+  PRODUCTS: "products",
+  CATEGORIES: "categories",
+  CARTS: "carts",
+  ADDRESSES: "addresses",
+  ORDERS: "orders",
+  PAYMENTS: "payments",
+  COUPONS: "coupons",
+  REVIEWS: "reviews",
+  WISHLISTS: "wishlists",
+  SESSIONS: "sessions",
+  PASSWORD_RESET_TOKENS: "passwordResetTokens",
+  AUDITLOGS: "auditlogs",
+  INVENTORY_LOGS: "inventoryLogs",
+  STORE_SETTINGS: "storeSettings",
+  ADMIN_NOTIFICATIONS: "adminNotifications",
+  CUSTOMER_NOTIFICATIONS: "customerNotifications",
+  NOTIFICATION_PREFERENCES: "notificationPreferences",
+  EMAIL_LOGS: "emailLogs",
+  CAMPAIGNS: "campaigns",
+  LOYALTY_ACCOUNTS: "loyaltyAccounts",
+  LOYALTY_TRANSACTIONS: "loyaltyTransactions",
+  RETURNS: "returns",
+  ABANDONED_CART_REMINDERS: "abandonedCartReminders",
+  FAQS: "faqs",
+  SUPPORT_TICKETS: "supportTickets",
+  NEWSLETTER_SUBSCRIBERS: "newsletterSubscribers",
+  STORES: "stores",
+  ONBOARDING_INVITES: "onboardingInvites",
+  SAAS_PLANS: "saasPlans",
+  PLATFORM_ERRORS: "platformErrors",
+} as const;
+
+export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];
