@@ -1,16 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { Heart, Plus } from "lucide-react";
 import type { Product } from "@/types/storefront";
 import { useStore } from "@/context/store-context";
 import { PriceDisplay } from "@/components/products/price-display";
 import { RatingDisplay } from "@/components/products/rating-display";
-import { QuickBuyModal } from "@/components/products/quick-buy-modal";
 import { cn } from "@/lib/utils";
+
+const QuickBuyModal = dynamic(
+  () =>
+    import("@/components/products/quick-buy-modal").then(
+      (mod) => mod.QuickBuyModal,
+    ),
+  { ssr: false },
+);
 
 interface ProductCardProps {
   product: Product;
@@ -162,8 +169,8 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                 alt={primaryImageAlt}
                 fill
                 priority={priority}
-                quality={95}
-                unoptimized={isDev}
+                quality={78}
+                unoptimized={isDev || primaryImageUrl.startsWith("/api/media/")}
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 className={cn(
                   "object-cover object-top contrast-[1.03] saturate-[1.04] transition-transform duration-500 ease-out",
@@ -172,14 +179,14 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
               />
             ) : null}
 
-            {secondaryImage ? (
+            {secondaryImage && hasHovered ? (
               <Image
                 src={secondaryImage.url}
                 alt={secondaryImage.alt}
                 fill
-                quality={95}
-                loading={hasHovered || priority ? "eager" : "lazy"}
-                unoptimized={isDev}
+                quality={78}
+                loading="eager"
+                unoptimized={isDev || secondaryImage.url.startsWith("/api/media/")}
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 className="z-10 bg-white object-cover object-top contrast-[1.03] saturate-[1.04] opacity-0 transition-all duration-500 ease-out group-hover:scale-[1.04] group-hover:opacity-100"
               />
@@ -200,9 +207,8 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
           </div>
 
           {/* Wishlist Button */}
-          <motion.button
+          <button
             type="button"
-            whileTap={{ scale: 0.85 }}
             onClick={() => toggleWishlist(product)}
             aria-label={
               wishlisted
@@ -211,14 +217,14 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
             }
             aria-pressed={wishlisted}
             className={cn(
-              "absolute top-2.5 right-2.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border shadow-xs transition-colors cursor-pointer",
+              "absolute top-2.5 right-2.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border shadow-xs transition-all active:scale-90 cursor-pointer",
               wishlisted
                 ? "border-[#EF3D45] bg-[#EF3D45] text-white"
                 : "border-[#DCEEF9] bg-white/95 text-[#242424] hover:border-[#EF3D45] hover:text-[#EF3D45]",
             )}
           >
             <Heart className={cn("h-3.5 w-3.5", wishlisted && "fill-current")} />
-          </motion.button>
+          </button>
         </div>
 
         {/* Structured Theme Card Metadata & Quick Add */}
@@ -309,11 +315,13 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         </div>
       </article>
 
-      <QuickBuyModal
-        product={quickBuyOpen ? product : null}
-        initialColorIndex={selectedColorIndex}
-        onClose={() => setQuickBuyOpen(false)}
-      />
+      {quickBuyOpen ? (
+        <QuickBuyModal
+          product={product}
+          initialColorIndex={selectedColorIndex}
+          onClose={() => setQuickBuyOpen(false)}
+        />
+      ) : null}
     </>
   );
 }

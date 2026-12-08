@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { ProductImage } from "@/types/storefront";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +17,6 @@ export function ProductGallery({
   activeImageUrl,
 }: ProductGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const prefersReducedMotion = useReducedMotion();
   const isDev = process.env.NODE_ENV === "development";
 
   const matchedIndex = activeImageUrl
@@ -39,7 +37,7 @@ export function ProductGallery({
           aria-label="Product gallery thumbnails"
         >
           {images.map((image, index) => {
-            const isActive = index === activeIndex;
+            const isActive = index === resolvedIndex;
             return (
               <button
                 key={image.url + index}
@@ -59,7 +57,8 @@ export function ProductGallery({
                   src={image.url}
                   alt={image.alt}
                   fill
-                  unoptimized={isDev}
+                  quality={75}
+                  unoptimized={isDev || image.url.startsWith("/api/media/")}
                   sizes="80px"
                   className="object-cover object-top"
                 />
@@ -71,26 +70,18 @@ export function ProductGallery({
 
       {/* Main Editorial Image */}
       <div className="relative aspect-[3/4] flex-1 overflow-hidden rounded-2xl border border-border bg-surface-muted">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={current.url + activeIndex}
-            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0.25 }}
-            animate={{ opacity: 1 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0.25 }}
-            transition={{ duration: 0.28 }}
-            className="absolute inset-0"
-          >
-            <Image
-              src={current.url}
-              alt={current.alt}
-              fill
-              priority
-              unoptimized={isDev}
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover object-top"
-            />
-          </motion.div>
-        </AnimatePresence>
+        <Image
+          key={current.url + resolvedIndex}
+          src={current.url}
+          alt={current.alt}
+          fill
+          priority
+          fetchPriority="high"
+          quality={82}
+          unoptimized={isDev || current.url.startsWith("/api/media/")}
+          sizes="(max-width: 1024px) 100vw, 50vw"
+          className="object-cover object-top transition-opacity duration-200"
+        />
       </div>
     </div>
   );

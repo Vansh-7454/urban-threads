@@ -10,7 +10,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
 import { useAuth } from "@/context/auth-context";
@@ -1067,31 +1066,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   return (
     <StoreContext.Provider value={value}>
       {children}
-      <AnimatePresence>
-        {toast ? (
-          <motion.div
-            key={toast.id}
-            role="status"
-            aria-live="polite"
-            initial={{ opacity: 0, y: 18, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            transition={{ duration: 0.22 }}
-            className={`fixed right-4 bottom-4 left-4 z-50 mx-auto flex max-w-sm items-center gap-2.5 rounded-full border px-5 py-3 text-xs font-medium shadow-xl sm:right-5 sm:bottom-5 sm:left-auto sm:mx-0 ${
-              toast.tone === "error"
-                ? "border-error/45 bg-ivory text-error"
-                : "border-sand/35 bg-aubergine text-ivory"
-            }`}
-          >
-            {toast.tone === "error" ? (
-              <AlertCircle className="h-4 w-4 shrink-0 text-error" aria-hidden />
-            ) : (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-sand" aria-hidden />
-            )}
-            <span className="truncate">{toast.message}</span>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      {toast ? (
+        <div
+          key={toast.id}
+          role="status"
+          aria-live="polite"
+          className={`fixed right-4 bottom-4 left-4 z-50 mx-auto flex max-w-sm items-center gap-2.5 rounded-full border px-5 py-3 text-xs font-medium shadow-xl transition-all duration-200 sm:right-5 sm:bottom-5 sm:left-auto sm:mx-0 ${
+            toast.tone === "error"
+              ? "border-error/45 bg-ivory text-error"
+              : "border-sand/35 bg-aubergine text-ivory"
+          }`}
+        >
+          {toast.tone === "error" ? (
+            <AlertCircle className="h-4 w-4 shrink-0 text-error" aria-hidden />
+          ) : (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-sand" aria-hidden />
+          )}
+          <span className="truncate">{toast.message}</span>
+        </div>
+      ) : null}
     </StoreContext.Provider>
   );
 }

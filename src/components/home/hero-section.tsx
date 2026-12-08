@@ -1,14 +1,9 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Play, Sparkles } from "lucide-react";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-
 export function HeroSection() {
-  const reduced = useReducedMotion();
+  const isDev = process.env.NODE_ENV === "development";
 
   return (
     <section
@@ -22,7 +17,9 @@ export function HeroSection() {
           alt="Urban Threads Indian fashion models — a stylish man in cobalt linen and cream trousers alongside a woman in blue jacket, yellow top, crisp white trousers, and red bag on a sunny rooftop ledge"
           fill
           priority
-          unoptimized
+          fetchPriority="high"
+          quality={80}
+          unoptimized={isDev}
           sizes="(max-width: 1600px) 100vw, 1600px"
           className="hidden object-cover object-[66%_62%] brightness-[1.05] contrast-[1.04] saturate-[1.14] sm:block lg:object-[center_72%]"
         />
@@ -35,12 +32,7 @@ export function HeroSection() {
 
         {/* Editorial Content Column (Stacks cleanly above hero photo on mobile so text never covers models) */}
         <div className="relative z-10 mx-auto flex max-w-7xl items-center px-4 pt-20 pb-6 sm:h-full sm:min-h-[640px] sm:px-8 sm:pt-20 sm:pb-16 lg:min-h-0 lg:px-10">
-          <motion.div
-            initial={reduced ? false : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, ease: EASE }}
-            className="w-full max-w-lg"
-          >
+          <div className="w-full max-w-lg">
             {/* Bright White Studio Eyebrow Pill */}
             <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[10px] font-extrabold tracking-[0.14em] text-[#1677BB] uppercase shadow-md sm:mb-4 sm:gap-2 sm:px-4 sm:py-1.5 sm:text-[11px]">
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#EF3D45]" aria-hidden />
@@ -105,7 +97,7 @@ export function HeroSection() {
                 Shop Women →
               </Link>
             </div>
-          </motion.div>
+          </div>
         </div>
 
         {/* Dedicated Clean Uncropped Mobile Hero Visual (< sm) sitting cleanly below copy */}
@@ -115,8 +107,9 @@ export function HeroSection() {
               src="/images/redesign/hero-indian-fashion.jpg"
               alt="Urban Threads Indian fashion models in cobalt blue, sunshine yellow, and crisp white outfits"
               fill
-              priority
-              unoptimized
+              fetchPriority="high"
+              quality={78}
+              unoptimized={isDev}
               sizes="94vw"
               className="object-cover object-[72%_38%] brightness-[1.05] contrast-[1.04] saturate-[1.14]"
             />

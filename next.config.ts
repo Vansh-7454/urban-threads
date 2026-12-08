@@ -18,14 +18,17 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
     formats: ["image/avif", "image/webp"],
-    qualities: [75, 85, 90, 95],
-    minimumCacheTTL: 3600,
+    qualities: [75, 78, 80, 82, 85, 90, 95],
+    minimumCacheTTL: 86400,
     remotePatterns: [
       {
         protocol: "https",
         hostname: "**",
       },
     ],
+  },
+  experimental: {
+    optimizePackageImports: ["lucide-react"],
   },
   serverExternalPackages: ["sharp"],
   async headers() {

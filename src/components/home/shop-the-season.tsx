@@ -125,7 +125,7 @@ export function ShopTheSeason() {
                 src={card.image}
                 alt={`${card.label} seasonal fashion edit`}
                 fill
-                quality={95}
+                quality={78}
                 unoptimized={isDev}
                 sizes="(max-width: 640px) 78vw, (max-width: 1024px) 46vw, 25vw"
                 className="object-cover object-top contrast-[1.03] saturate-[1.04] transition-transform duration-500 group-hover:scale-105"

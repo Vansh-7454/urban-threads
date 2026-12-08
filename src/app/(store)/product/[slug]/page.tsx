@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AlertCircle } from "lucide-react";
@@ -9,7 +10,11 @@ import { ProductReviewsSection } from "@/components/products/product-reviews-sec
 import { ProductGrid } from "@/components/products/product-grid";
 import { RecentlyViewed } from "@/components/products/recently-viewed";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
+
+const getCachedProductDetail = cache(async (slug: string) =>
+  fetchProductDetail(slug),
+);
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -19,7 +24,7 @@ export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const { data } = await fetchProductDetail(slug);
+  const { data } = await getCachedProductDetail(slug);
 
   if (!data.product) {
     return { title: "Product" };
@@ -58,7 +63,7 @@ export async function generateMetadata({
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const { data, error } = await fetchProductDetail(slug);
+  const { data, error } = await getCachedProductDetail(slug);
 
   if (error) {
     return (

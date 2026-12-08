@@ -18,6 +18,7 @@ const scriptFont = Caveat({
   weight: ["600", "700"],
   variable: "--font-script",
   display: "swap",
+  preload: false,
 });
 
 const dmSans = DM_Sans({

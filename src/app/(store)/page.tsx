@@ -27,7 +27,7 @@ import { NewsletterSection } from "@/components/home/newsletter-section";
 import { Reveal } from "@/components/ui/reveal";
 import { buttonClasses } from "@/components/ui/button";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 const QUICK_HIGHLIGHTS = [
   {
@@ -311,7 +311,7 @@ export default async function StoreHomePage() {
                 src="/images/redesign/outfit-inspiration-flatlay.jpg"
                 alt="Coordinated Urban Threads bright blue, yellow, red, and crisp white outfit inspiration flatlay"
                 fill
-                quality={95}
+                quality={78}
                 unoptimized={isDev}
                 sizes="(max-width: 1024px) 92vw, 25vw"
                 className="object-cover contrast-[1.03] transition-transform duration-500 group-hover:scale-105"
@@ -346,6 +346,7 @@ export default async function StoreHomePage() {
                 src="/images/redesign/fashion-journal-editorial.jpg"
                 alt="Indian model reading fashion lookbook in red wide-leg trousers on bright yellow chair"
                 fill
+                quality={78}
                 unoptimized={isDev}
                 sizes="(max-width: 1024px) 92vw, 25vw"
                 className="object-cover object-top transition-transform duration-500 group-hover:scale-105"
@@ -393,7 +394,11 @@ export default async function StoreHomePage() {
                       src={product.images[0]?.url ?? "/images/products/supima-tee-ivory.jpg"}
                       alt={product.name}
                       fill
-                      unoptimized={isDev}
+                      quality={78}
+                      unoptimized={
+                        isDev ||
+                        Boolean(product.images[0]?.url?.startsWith("/api/media/"))
+                      }
                       sizes="(max-width: 640px) 80vw, 15vw"
                       className="object-cover object-top brightness-[1.02] saturate-[1.06] transition-transform duration-500 group-hover:scale-105"
                     />
@@ -439,7 +444,7 @@ export default async function StoreHomePage() {
                 src="/images/redesign/limited-edition-statement.jpg"
                 alt="Limited edition crimson leather structured handbag on sky blue studio podium"
                 fill
-                quality={95}
+                quality={78}
                 unoptimized={isDev}
                 sizes="(max-width: 1024px) 80vw, 24vw"
                 className="object-cover contrast-[1.03]"
@@ -481,7 +486,7 @@ export default async function StoreHomePage() {
                   src={cat.image}
                   alt={cat.name}
                   fill
-                  quality={95}
+                  quality={78}
                   unoptimized={isDev}
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
                   className="object-cover object-top contrast-[1.03] saturate-[1.04] transition-transform duration-500 group-hover:scale-105"
@@ -612,6 +617,7 @@ export default async function StoreHomePage() {
                 src="/images/banners/showroom-story.jpg"
                 alt="Urban Threads Indian fashion studio"
                 fill
+                quality={78}
                 unoptimized={isDev}
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-cover"

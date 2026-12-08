@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
 import {
   Bell,
   ChevronDown,
@@ -20,13 +20,29 @@ import {
   X,
 } from "lucide-react";
 import { DesktopNav } from "@/components/layout/desktop-nav";
-import { MobileNav } from "@/components/layout/mobile-nav";
-import { SearchBar } from "@/components/layout/search-bar";
-import { CartDrawer } from "@/components/cart/cart-drawer";
-import { CustomerNotificationBell } from "@/components/notifications/customer-notification-bell";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { useAuth } from "@/context/auth-context";
 import { useStore } from "@/context/store-context";
+
+const MobileNav = dynamic(
+  () => import("@/components/layout/mobile-nav").then((mod) => mod.MobileNav),
+  { ssr: false },
+);
+const SearchBar = dynamic(
+  () => import("@/components/layout/search-bar").then((mod) => mod.SearchBar),
+  { ssr: false },
+);
+const CartDrawer = dynamic(
+  () => import("@/components/cart/cart-drawer").then((mod) => mod.CartDrawer),
+  { ssr: false },
+);
+const CustomerNotificationBell = dynamic(
+  () =>
+    import("@/components/notifications/customer-notification-bell").then(
+      (mod) => mod.CustomerNotificationBell,
+    ),
+  { ssr: false },
+);
 
 interface HeaderProps {
   announcementText?: string;
@@ -35,7 +51,7 @@ interface HeaderProps {
 export function Header({ announcementText: _announcementText }: HeaderProps = {}) {
   void _announcementText;
   const pathname = usePathname();
-  const { cartCount, wishlistCount, hydrated, setCartDrawerOpen } = useStore();
+  const { cartCount, wishlistCount, hydrated, cartDrawerOpen, setCartDrawerOpen } = useStore();
   const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -194,16 +210,11 @@ export function Header({ announcementText: _announcementText }: HeaderProps = {}
                     />
                   </button>
 
-                  <AnimatePresence>
-                    {accountMenuOpen ? (
-                      <motion.div
-                        initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                        transition={{ duration: 0.16 }}
-                        role="menu"
-                        className="absolute right-0 mt-2.5 w-64 overflow-hidden rounded-2xl border border-[#D6E4F0] bg-white shadow-xl"
-                      >
+                  {accountMenuOpen ? (
+                    <div
+                      role="menu"
+                      className="absolute right-0 mt-2.5 w-64 overflow-hidden rounded-2xl border border-[#D6E4F0] bg-white shadow-xl"
+                    >
                         <div className="border-b border-[#E2E8F0] bg-[#E8F5FC] px-4 py-3.5">
                           <p className="truncate font-serif text-base font-bold text-[#242424]">
                             {user.fullName}
@@ -297,9 +308,8 @@ export function Header({ announcementText: _announcementText }: HeaderProps = {}
                             <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
                           </button>
                         </div>
-                      </motion.div>
+                      </div>
                     ) : null}
-                  </AnimatePresence>
                 </div>
               ) : (
                 <Link
@@ -361,32 +371,26 @@ export function Header({ announcementText: _announcementText }: HeaderProps = {}
             />
           ) : null}
 
-          <AnimatePresence>
-            {searchOpen ? (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.2 }}
-                className="overflow-hidden border-t border-[#E2E8F0] bg-[#E8F5FC]/65"
-              >
-                <div className="mx-auto max-w-3xl px-4 py-3.5 sm:px-6">
-                  <SearchBar autoFocus onResultSelect={() => setSearchOpen(false)} />
-                </div>
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
+          {searchOpen ? (
+            <div className="overflow-hidden border-t border-[#E2E8F0] bg-[#E8F5FC]/65">
+              <div className="mx-auto max-w-3xl px-4 py-3.5 sm:px-6">
+                <SearchBar autoFocus onResultSelect={() => setSearchOpen(false)} />
+              </div>
+            </div>
+          ) : null}
         </div>
       </header>
 
-      <MobileNav
-        open={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-        cartCount={hydrated ? cartCount : 0}
-        wishlistCount={hydrated ? wishlistCount : 0}
-      />
+      {mobileMenuOpen ? (
+        <MobileNav
+          open={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          cartCount={hydrated ? cartCount : 0}
+          wishlistCount={hydrated ? wishlistCount : 0}
+        />
+      ) : null}
 
-      <CartDrawer />
+      {cartDrawerOpen ? <CartDrawer /> : null}
     </>
   );
 }

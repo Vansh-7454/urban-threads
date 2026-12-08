@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import type { ApiResponse } from "@/types";
 import type { Product } from "@/types/storefront";
@@ -19,8 +19,52 @@ export function RecentlyViewed({
 }: RecentlyViewedProps) {
   const [recentProducts, setRecentProducts] = useState<Product[]>([]);
   const [recommendedProducts, setRecommendedProducts] = useState<Product[]>([]);
+  const [shouldFetch, setShouldFetch] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (currentProduct) {
+      try {
+        const raw = window.localStorage.getItem(RECENTLY_VIEWED_KEY);
+        const existing: string[] = raw ? (JSON.parse(raw) as string[]) : [];
+        const filtered = existing.filter(
+          (slug) => slug !== currentProduct.slug,
+        );
+        const updated = [currentProduct.slug, ...filtered].slice(0, 8);
+        window.localStorage.setItem(
+          RECENTLY_VIEWED_KEY,
+          JSON.stringify(updated),
+        );
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [currentProduct]);
+
+  useEffect(() => {
+    if (shouldFetch) return;
+    const node = sentinelRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setShouldFetch(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldFetch(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "300px" },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [shouldFetch]);
+
+  useEffect(() => {
+    if (!shouldFetch) return;
     let cancelled = false;
 
     async function hydrate() {
@@ -28,19 +72,9 @@ export function RecentlyViewed({
       try {
         const raw = window.localStorage.getItem(RECENTLY_VIEWED_KEY);
         const existing: string[] = raw ? (JSON.parse(raw) as string[]) : [];
-        if (currentProduct) {
-          const filtered = existing.filter(
-            (slug) => slug !== currentProduct.slug,
-          );
-          const updated = [currentProduct.slug, ...filtered].slice(0, 8);
-          window.localStorage.setItem(
-            RECENTLY_VIEWED_KEY,
-            JSON.stringify(updated),
-          );
-          recentSlugs = filtered;
-        } else {
-          recentSlugs = existing;
-        }
+        recentSlugs = currentProduct
+          ? existing.filter((slug) => slug !== currentProduct.slug)
+          : existing;
       } catch {
         recentSlugs = [];
       }
@@ -78,10 +112,10 @@ export function RecentlyViewed({
     return () => {
       cancelled = true;
     };
-  }, [currentProduct, showRecommendations]);
+  }, [currentProduct, showRecommendations, shouldFetch]);
 
   if (recentProducts.length === 0 && recommendedProducts.length === 0) {
-    return null;
+    return <div ref={sentinelRef} aria-hidden="true" className="h-1 w-full" />;
   }
 
   return (
