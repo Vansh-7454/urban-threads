@@ -28,6 +28,32 @@ interface AdminImageFieldProps {
   required?: boolean;
 }
 
+function normalizeImageUrlInput(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+
+  // If the user pastes a Google Images wrapper link (`google.com/imgres?...&imgurl=...`),
+  // automatically extract the direct underlying image URL.
+  try {
+    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+      const parsed = new URL(trimmed);
+      if (
+        parsed.hostname.includes("google.") &&
+        parsed.pathname.includes("/imgres")
+      ) {
+        const extracted = parsed.searchParams.get("imgurl");
+        if (extracted && extracted.startsWith("https://")) {
+          return extracted;
+        }
+      }
+    }
+  } catch {
+    // Keep original input if not yet a complete URL while typing
+  }
+
+  return trimmed;
+}
+
 export function AdminImageField({
   value,
   onChange,
@@ -112,7 +138,11 @@ export function AdminImageField({
               src={value}
               alt="Selected photo"
               fill
-              unoptimized={isDev || value.startsWith("/uploads/")}
+              unoptimized={
+                isDev ||
+                value.startsWith("/uploads/") ||
+                value.startsWith("https://")
+              }
               sizes="64px"
               className="object-cover"
             />
@@ -187,8 +217,8 @@ export function AdminImageField({
         <input
           type="text"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="https://... or /uploads/..."
+          onChange={(e) => onChange(normalizeImageUrlInput(e.target.value))}
+          placeholder="Direct image URL (https://... .jpg/.png/.webp) or /uploads/..."
           className="w-full rounded-xl border border-blush/80 bg-white px-3.5 py-2 text-xs text-charcoal focus:border-plum focus:outline-none"
         />
       ) : null}
