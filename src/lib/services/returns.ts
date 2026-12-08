@@ -414,6 +414,11 @@ export async function adminUpdateReturnRequest(
     nextRefundStatus = "MANUAL_REFUND_RECORDED";
   } else if (data.status === "REPLACEMENT_DISPATCHED") {
     nextRefundStatus = "REPLACEMENT_FULFILLED";
+  } else if (data.status === "CLOSED" && existing.status !== "REJECTED") {
+    nextRefundStatus =
+      existing.requestType === "REPLACEMENT"
+        ? "REPLACEMENT_FULFILLED"
+        : "MANUAL_REFUND_RECORDED";
   }
 
   const now = new Date();

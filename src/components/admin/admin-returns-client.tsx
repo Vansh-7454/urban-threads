@@ -11,10 +11,16 @@ import {
   REFUND_STATUS_LABELS,
   RETURN_REASON_LABELS,
   RETURN_STATUS_LABELS,
-  RETURN_STATUSES,
   type ReturnStatus,
   type SerializedReturnRequest,
 } from "@/types/phase11";
+
+const SIMPLE_RETURN_OPTIONS: Array<{ value: ReturnStatus; label: string }> = [
+  { value: "REQUESTED", label: "Requested" },
+  { value: "APPROVED", label: "Approved" },
+  { value: "REJECTED", label: "Rejected" },
+  { value: "CLOSED", label: "Completed" },
+];
 
 interface AdminReturnsClientProps {
   initialReturns: SerializedReturnRequest[];
@@ -116,9 +122,9 @@ export function AdminReturnsClient({
           className="rounded-xl border border-blush/80 bg-ivory px-3 py-2 text-xs font-medium text-charcoal"
         >
           <option value="ALL">All Statuses ({returns.length})</option>
-          {RETURN_STATUSES.map((st) => (
-            <option key={st} value={st}>
-              {RETURN_STATUS_LABELS[st]}
+          {SIMPLE_RETURN_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
             </option>
           ))}
         </select>
@@ -222,9 +228,9 @@ export function AdminReturnsClient({
                           }
                           className="w-full rounded-xl border border-blush/80 bg-white px-3 py-2"
                         >
-                          {RETURN_STATUSES.map((st) => (
-                            <option key={st} value={st}>
-                              {RETURN_STATUS_LABELS[st]}
+                          {SIMPLE_RETURN_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
                             </option>
                           ))}
                         </select>
@@ -232,7 +238,7 @@ export function AdminReturnsClient({
 
                       <label className="block space-y-1">
                         <span className="font-semibold text-charcoal/75 uppercase">
-                          Manual Refund Reference (Required for Refund Recorded)
+                          Refund / UPI Reference (Optional)
                         </span>
                         <input
                           type="text"

@@ -300,62 +300,65 @@ export function OrderDetailClient({ initialOrder }: OrderDetailClientProps) {
       ) : null}
 
       {/* Main Two-Column Grid: Items + Address/Payment/History */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         {/* Ordered Items */}
-        <div className="space-y-8 lg:col-span-7">
-          <section className="rounded-3xl border border-blush/60 bg-ivory p-6 shadow-2xs sm:p-8">
-            <h3 className="font-serif text-2xl font-semibold text-aubergine">
+        <div className="space-y-6 lg:col-span-7">
+          <section className="overflow-hidden rounded-3xl border border-[#DCEEF9] border-t-4 border-t-[#2399DC] bg-white p-6 shadow-xs">
+            <h3 className="font-serif text-2xl font-bold text-[#18181B]">
               Ordered Pieces ({order.itemCount})
             </h3>
 
-            <ul className="mt-5 divide-y divide-blush/40">
+            <ul className="mt-5 divide-y divide-[#E2E8F0]">
               {order.items.map((item, idx) => (
                 <li
                   key={`${item.productId}-${item.selectedSize}-${item.selectedColor}-${idx}`}
-                  className="flex gap-4 py-4 first:pt-0"
+                  className="flex items-center gap-4 py-4 first:pt-0 last:pb-0"
                 >
                   <Link
                     href={`/product/${item.productSlug}`}
-                    className="relative aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-xl border border-silver/65 bg-peach/40"
+                    className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F4F7FB]"
                   >
                     <Image
                       src={item.productImage}
                       alt={item.productName}
                       fill
+                      quality={95}
                       unoptimized={isDev}
                       sizes="80px"
                       className="object-cover object-top"
                     />
                   </Link>
 
-                  <div className="flex min-w-0 flex-1 flex-col justify-between">
+                  <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
                     <div>
                       <Link
                         href={`/product/${item.productSlug}`}
-                        className="font-serif text-xl font-medium text-aubergine hover:text-plum"
+                        className="line-clamp-2 font-serif text-lg font-bold text-[#18181B] transition-colors hover:text-[#1677BB] sm:text-xl"
                       >
                         {item.productName}
                       </Link>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-charcoal/75">
-                        <span className="rounded-full bg-peach/80 px-2.5 py-0.5 font-medium text-aubergine">
-                          Size {item.selectedSize}
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#526071]">
+                        <span className="rounded-full bg-[#E8F5FC] px-2.5 py-0.5 font-semibold text-[#1677BB]">
+                          Size: {item.selectedSize}
                         </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-blush/60 bg-ivory px-2.5 py-0.5">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CBD5E1] bg-white px-2.5 py-0.5 font-medium text-[#18181B]">
                           <span
                             className="h-2.5 w-2.5 rounded-full border border-black/15"
                             style={{ backgroundColor: item.selectedColorHex }}
                           />
                           <span>{item.selectedColor}</span>
                         </span>
-                        <span>Qty: {item.quantity}</span>
+                        <span className="font-medium text-[#334155]">
+                          Qty: {item.quantity}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="mt-2 flex items-baseline justify-between text-xs">
-                      <span className="text-charcoal/65">
+                    <div className="flex items-baseline justify-between gap-2 border-t border-[#F1F5F9] pt-2 text-xs">
+                      <span className="text-[#526071]">
                         {formatINR(item.unitPrice)} each
                       </span>
-                      <span className="font-serif text-lg font-semibold text-aubergine">
+                      <span className="font-serif text-lg font-bold text-[#18181B]">
                         {formatINR(item.itemSubtotal)}
                       </span>
                     </div>
@@ -366,13 +369,13 @@ export function OrderDetailClient({ initialOrder }: OrderDetailClientProps) {
           </section>
 
           {/* Status History Log */}
-          <section className="rounded-3xl border border-blush/60 bg-ivory p-6 shadow-2xs sm:p-8">
-            <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-plum uppercase">
+          <section className="overflow-hidden rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+            <div className="flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-[#1677BB] uppercase">
               <Clock className="h-4 w-4" />
-              <span>Order Status Timeline</span>
+              <span>Order Activity</span>
             </div>
 
-            <ol className="mt-5 space-y-4 border-l border-blush/70 pl-5">
+            <ol className="mt-4 space-y-3.5 border-l-2 border-[#DCEEF9] pl-5">
               {[...order.statusHistory].reverse().map((entry, idx) => {
                 const formattedTs = new Date(entry.timestamp).toLocaleString(
                   "en-IN",
@@ -386,13 +389,17 @@ export function OrderDetailClient({ initialOrder }: OrderDetailClientProps) {
                 );
                 return (
                   <li key={`${entry.status}-${entry.timestamp}-${idx}`} className="relative">
-                    <span className="absolute top-1.5 -left-[25px] h-2.5 w-2.5 rounded-full bg-plum ring-4 ring-ivory" />
-                    <p className="text-sm font-semibold text-aubergine">
-                      {ORDER_STATUS_LABELS[entry.status]}
-                    </p>
-                    <p className="text-xs text-charcoal/65">{formattedTs}</p>
+                    <span className="absolute top-1.5 -left-[25px] h-2.5 w-2.5 rounded-full bg-[#2399DC] ring-4 ring-white" />
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="text-sm font-bold text-[#18181B]">
+                        {ORDER_STATUS_LABELS[entry.status]}
+                      </p>
+                      <p className="text-[11px] font-medium text-[#64748B]">
+                        {formattedTs}
+                      </p>
+                    </div>
                     {entry.note ? (
-                      <p className="mt-1 text-xs text-charcoal/80">
+                      <p className="mt-0.5 text-xs text-[#526071]">
                         {entry.note}
                       </p>
                     ) : null}
@@ -406,67 +413,70 @@ export function OrderDetailClient({ initialOrder }: OrderDetailClientProps) {
         {/* Right Column: Address, Totals & Cancellation */}
         <div className="space-y-6 lg:col-span-5">
           {/* Address Snapshot */}
-          <section className="rounded-3xl border border-blush/60 bg-ivory p-6 shadow-2xs">
-            <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-plum uppercase">
+          <section className="overflow-hidden rounded-3xl border border-[#FFE373]/80 border-t-4 border-t-[#FFD52E] bg-white p-6 shadow-xs">
+            <div className="flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-[#B45309] uppercase">
               <MapPin className="h-4 w-4" />
-              <span>Delivery Address Snapshot</span>
+              <span>Delivery Address</span>
             </div>
 
-            <address className="mt-3 space-y-1 text-sm leading-relaxed not-italic text-charcoal/80">
-              <p className="font-serif text-lg font-semibold text-aubergine">
-                {addr.fullName} ({addr.addressType})
+            <address className="mt-3 space-y-1 text-sm leading-relaxed not-italic text-[#334155]">
+              <p className="font-serif text-lg font-bold text-[#18181B]">
+                {addr.fullName}{" "}
+                <span className="ml-1 rounded-full bg-[#FFF5C7] px-2 py-0.5 font-sans text-[11px] font-bold text-[#92400E]">
+                  {addr.addressType}
+                </span>
               </p>
               <p>{addr.houseNumberOrBuilding}</p>
               <p>{addr.locality}</p>
               {addr.landmark ? <p>Landmark: {addr.landmark}</p> : null}
-              <p className="font-medium text-charcoal">
+              <p className="font-semibold text-[#18181B]">
                 {addr.city}, {addr.state} – {addr.pincode}
               </p>
-              <p className="pt-1 text-xs text-charcoal/70">
+              <p className="pt-1 text-xs font-medium text-[#526071]">
                 Mobile: +91 {addr.phoneNumber}
               </p>
             </address>
           </section>
 
           {/* Payment & Totals */}
-          <section className="rounded-3xl border border-blush/60 bg-ivory p-6 shadow-2xs">
-            <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-plum uppercase">
+          <section className="overflow-hidden rounded-3xl border border-[#A7F3D0] border-t-4 border-t-[#10B981] bg-white p-6 shadow-xs">
+            <div className="flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-[#047857] uppercase">
               <Banknote className="h-4 w-4" />
               <span>Payment Summary</span>
             </div>
 
             <dl className="mt-4 space-y-2.5 text-sm">
-              <div className="flex justify-between text-charcoal/75">
+              <div className="flex justify-between text-[#526071]">
                 <dt>Payment Method</dt>
-                <dd className="font-medium text-charcoal">Cash on Delivery</dd>
+                <dd className="font-semibold text-[#18181B]">Cash on Delivery</dd>
               </div>
               {order.discount > 0 ? (
-                <div className="flex justify-between text-charcoal/75">
-                  <dt>Collection Savings</dt>
-                  <dd className="font-medium text-plum">
+                <div className="flex justify-between text-[#526071]">
+                  <dt>Discount Savings</dt>
+                  <dd className="font-semibold text-[#10B981]">
                     −{formatINR(order.discount)}
                   </dd>
                 </div>
               ) : null}
-              <div className="flex justify-between text-charcoal/75">
+              <div className="flex justify-between text-[#526071]">
                 <dt>Subtotal</dt>
-                <dd className="font-medium text-charcoal">
+                <dd className="font-semibold text-[#18181B]">
                   {formatINR(order.subtotal)}
                 </dd>
               </div>
-              <div className="flex justify-between text-charcoal/75">
+              <div className="flex justify-between text-[#526071]">
                 <dt>Shipping</dt>
-                <dd className="font-medium text-plum">
+                <dd className="font-semibold text-[#1677BB]">
                   {order.shippingCharge === 0
                     ? "Complimentary"
                     : formatINR(order.shippingCharge)}
                 </dd>
               </div>
-              <div className="flex items-baseline justify-between border-t border-blush/45 pt-3">
-                <dt className="text-xs font-semibold tracking-wider text-charcoal/80 uppercase">
+              <div className="flex items-baseline justify-between border-t border-[#E2E8F0] pt-3">
+                <dt className="text-xs font-bold tracking-wider text-[#334155] uppercase">
                   Total Amount
                 </dt>
-                <dd className="font-serif text-2xl font-semibold text-aubergine">
+                <dd className="font-serif text-2xl font-bold text-[#18181B]">
                   {formatINR(order.totalAmount)}
                 </dd>
               </div>
