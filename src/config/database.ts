@@ -32,6 +32,7 @@ export const COLLECTIONS = {
   ONBOARDING_INVITES: "onboardingInvites",
   SAAS_PLANS: "saasPlans",
   PLATFORM_ERRORS: "platformErrors",
+  MEDIA_ASSETS: "mediaAssets",
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

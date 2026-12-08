@@ -2,9 +2,13 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
+import { Binary, ObjectId } from "mongodb";
 import sharp from "sharp";
+import { COLLECTIONS } from "@/config/database";
+import { isMongoConfigured } from "@/config/env";
 import { handleApiError, NO_STORE_HEADERS } from "@/lib/api-response";
 import { requireApiRole } from "@/lib/auth";
+import { getCollection } from "@/lib/mongodb";
 import {
   assertSameOrigin,
   enforceRateLimit,
@@ -12,6 +16,7 @@ import {
 } from "@/lib/security";
 import { ServiceError } from "@/lib/services/errors";
 import { slugify } from "@/lib/utils";
+import type { MediaAssetDocument } from "@/app/api/media/[id]/route";
 
 export const dynamic = "force-dynamic";
 
@@ -41,17 +46,42 @@ async function listImagesInDir(
   }
 }
 
+async function listMongoMediaAssets(): Promise<
+  Array<{ url: string; label: string; group: string }>
+> {
+  if (!isMongoConfigured()) return [];
+  try {
+    const col = await getCollection<MediaAssetDocument>(
+      COLLECTIONS.MEDIA_ASSETS,
+    );
+    const docs = await col
+      .find({}, { projection: { _id: 1, label: 1, folder: 1 } })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .toArray();
+    return docs.map((doc) => ({
+      url: `/api/media/${doc._id.toHexString()}`,
+      label: doc.label || "Uploaded photo",
+      group: `uploads/${doc.folder || "products"}`,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 export async function GET() {
   try {
     await requireApiRole(["admin"]);
 
     const [
+      mongoAssets,
       uploadedProducts,
       uploadedCategories,
       uploadedBrand,
       studioProducts,
       studioCategories,
     ] = await Promise.all([
+      listMongoMediaAssets(),
       listImagesInDir(
         path.join(PUBLIC_ROOT, "uploads", "products"),
         "/uploads/products",
@@ -79,6 +109,7 @@ export async function GET() {
         success: true,
         data: {
           images: [
+            ...mongoAssets,
             ...uploadedProducts.reverse(),
             ...uploadedCategories.reverse(),
             ...uploadedBrand.reverse(),
@@ -127,7 +158,7 @@ export async function POST(request: NextRequest) {
 
     const inputBuffer = Buffer.from(await rawFile.arrayBuffer());
 
-    // Validate real image format & normalize via sharp (rejects SVG/HTML/executables)
+    // Validate real image format & optimize to crisp WebP via sharp (rejects SVG/HTML/executables)
     let optimizedBuffer: Buffer;
     try {
       const img = sharp(inputBuffer, { failOn: "error" });
@@ -141,8 +172,8 @@ export async function POST(request: NextRequest) {
 
       optimizedBuffer = await img
         .rotate()
-        .resize({ width: 1600, withoutEnlargement: true })
-        .webp({ quality: 86 })
+        .resize({ width: 1400, withoutEnlargement: true })
+        .webp({ quality: 84 })
         .toBuffer();
     } catch {
       throw new ServiceError(
@@ -152,13 +183,44 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const baseName =
-      slugify(rawFile.name.replace(/\.[^.]+$/, "")).slice(0, 40) || "photo";
+    const rawBase = rawFile.name.replace(/\.[^.]+$/, "");
+    const baseName = slugify(rawBase).slice(0, 40) || "photo";
+    const label = rawBase.replace(/[-_]+/g, " ").trim().slice(0, 60) || "Uploaded photo";
     const uniqueSuffix = `${Date.now().toString(36)}-${crypto
       .randomBytes(3)
       .toString("hex")}`;
     const filename = `${baseName}-${uniqueSuffix}.webp`;
 
+    if (isMongoConfigured()) {
+      const col = await getCollection<MediaAssetDocument>(
+        COLLECTIONS.MEDIA_ASSETS,
+      );
+      const assetId = new ObjectId();
+      await col.insertOne({
+        _id: assetId,
+        folder,
+        filename,
+        label,
+        mimeType: "image/webp",
+        sizeBytes: optimizedBuffer.byteLength,
+        data: new Binary(optimizedBuffer),
+        uploadedBy: admin.email,
+        createdAt: new Date(),
+      });
+
+      return NextResponse.json(
+        {
+          success: true,
+          data: {
+            url: `/api/media/${assetId.toHexString()}`,
+            storage: "mongodb",
+          },
+        },
+        { status: 201, headers: NO_STORE_HEADERS },
+      );
+    }
+
+    // Fallback to local filesystem only when MongoDB is not configured
     const targetDir = path.join(PUBLIC_ROOT, "uploads", folder);
     await fs.mkdir(targetDir, { recursive: true });
     await fs.writeFile(path.join(targetDir, filename), optimizedBuffer);
@@ -168,6 +230,7 @@ export async function POST(request: NextRequest) {
         success: true,
         data: {
           url: `/uploads/${folder}/${filename}`,
+          storage: "local",
         },
       },
       { status: 201, headers: NO_STORE_HEADERS },

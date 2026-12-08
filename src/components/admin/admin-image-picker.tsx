@@ -141,6 +141,7 @@ export function AdminImageField({
               unoptimized={
                 isDev ||
                 value.startsWith("/uploads/") ||
+                value.startsWith("/api/media/") ||
                 value.startsWith("https://")
               }
               sizes="64px"
