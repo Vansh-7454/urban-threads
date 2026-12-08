@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -171,7 +170,7 @@ export function DesktopNav({ overlay = false }: DesktopNavProps) {
           setOpenMenu(null);
         }}
         className={cn(
-          "rounded-full px-3 py-2 text-sm font-semibold transition-colors",
+          "whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold transition-colors xl:px-3",
           overlay
             ? "text-white hover:bg-white/15 hover:text-[#FFD52E]"
             : "text-[#242424] hover:bg-[#E8F5FC] hover:text-[#1677BB]",
@@ -187,7 +186,7 @@ export function DesktopNav({ overlay = false }: DesktopNavProps) {
           setOpenMenu(null);
         }}
         className={cn(
-          "rounded-full px-3 py-2 text-sm font-semibold transition-colors",
+          "whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold transition-colors xl:px-3",
           overlay
             ? "text-white hover:bg-white/15 hover:text-[#FFD52E]"
             : "text-[#242424] hover:bg-[#E8F5FC] hover:text-[#1677BB]",
@@ -214,7 +213,7 @@ export function DesktopNav({ overlay = false }: DesktopNavProps) {
                 setOpenMenu((prev) => (prev === group.id ? null : group.id))
               }
               className={cn(
-                "inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm font-semibold transition-colors cursor-pointer",
+                "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold transition-colors cursor-pointer xl:px-3",
                 overlay
                   ? isOpen
                     ? "bg-white/20 text-[#FFD52E]"
@@ -244,7 +243,7 @@ export function DesktopNav({ overlay = false }: DesktopNavProps) {
           setOpenMenu(null);
         }}
         className={cn(
-          "rounded-full px-3 py-2 text-sm font-semibold transition-colors",
+          "hidden whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold transition-colors xl:inline-flex xl:px-3",
           overlay
             ? "text-white hover:bg-white/15 hover:text-[#FFD52E]"
             : "text-[#242424] hover:bg-[#FFF5C7] hover:text-[#242424]",
@@ -260,7 +259,7 @@ export function DesktopNav({ overlay = false }: DesktopNavProps) {
           setOpenMenu(null);
         }}
         className={cn(
-          "ml-0.5 rounded-full px-3.5 py-1.5 text-sm font-extrabold transition-colors",
+          "ml-0.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-extrabold transition-colors xl:px-3.5",
           overlay
             ? "bg-[#EF3D45] text-white shadow-xs hover:bg-[#d92b33]"
             : "bg-[#FCE7E8] text-[#EF3D45] hover:bg-[#EF3D45] hover:text-white",
@@ -269,18 +268,13 @@ export function DesktopNav({ overlay = false }: DesktopNavProps) {
         Sale
       </Link>
 
-      <AnimatePresence>
-        {activeGroup ? (
-          <motion.div
-            key={activeGroup.id}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 6 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
-            onMouseEnter={cancelClose}
-            onMouseLeave={scheduleClose}
-            className="absolute top-full right-0 left-0 z-50 border-b border-[#D6E4F0] bg-white shadow-xl"
-          >
+      {activeGroup ? (
+        <div
+          key={activeGroup.id}
+          onMouseEnter={cancelClose}
+          onMouseLeave={scheduleClose}
+          className="absolute top-full right-0 left-0 z-50 border-b border-[#D6E4F0] bg-white shadow-xl"
+        >
             <div className="mx-auto grid max-w-7xl grid-cols-12 gap-8 px-6 py-8">
               <div className="col-span-4 border-r border-[#E2E8F0] pr-6">
                 <p className="text-xs font-bold tracking-[0.14em] text-[#2399DC] uppercase">
@@ -331,9 +325,8 @@ export function DesktopNav({ overlay = false }: DesktopNavProps) {
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
         ) : null}
-      </AnimatePresence>
     </nav>
   );
 }

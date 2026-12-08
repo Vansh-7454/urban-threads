@@ -4,7 +4,7 @@
   "private": true,
   "description": "URBAN THREADS — Everyday Style. Elevated. Indian Fashion & Clothing E-commerce Platform.",
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",

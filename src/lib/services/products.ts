@@ -144,17 +144,81 @@ export async function queryActiveProducts(
   }
 
   if (query.search && query.search.trim().length > 0) {
-    const safePattern = escapeRegex(query.search.trim());
-    const regex = new RegExp(safePattern, "i");
-    pushAndCondition(filter, {
-      $or: [
+    const rawSearch = query.search.trim();
+    const tokens = rawSearch
+      .split(/[\s-]+/)
+      .map((t) => t.trim())
+      .filter((t) => t.length > 0)
+      .slice(0, 6);
+
+    // Also find matching categories so searching "shirts", "jeans", "t-shirt", etc. matches products in those categories
+    const fullFlexiblePattern = escapeRegex(rawSearch).replace(/\\-|\\s+/g, "[\\s-]?");
+    const fullRegex = new RegExp(fullFlexiblePattern, "i");
+    const matchingCategories = await categoriesCol
+      .find(
+        {
+          $and: [
+            catStoreFilter,
+            { isActive: true },
+            {
+              $or: [
+                { name: fullRegex },
+                { slug: fullRegex },
+              ],
+            },
+          ],
+        } as Filter<CategoryDocument>,
+        { projection: { _id: 1 } },
+      )
+      .toArray();
+    const matchingCategoryIds = matchingCategories.map((c) => c._id);
+
+    if (tokens.length <= 1) {
+      const regex = fullRegex;
+      const orClauses: Filter<ProductDocument>[] = [
         { name: regex },
+        { slug: regex },
         { shortDescription: regex },
+        { description: regex },
         { material: regex },
         { tags: regex },
         { "colors.name": regex },
-      ],
-    });
+        { gender: regex },
+      ];
+      if (matchingCategoryIds.length > 0) {
+        orClauses.push({ categoryId: { $in: matchingCategoryIds } });
+      }
+      pushAndCondition(filter, { $or: orClauses });
+    } else {
+      // Multi-word query: either match the flexible full phrase (e.g., "t shirt" -> "t-shirt")
+      // OR every token matches at least one product field
+      const tokenAndClauses: Filter<ProductDocument>[] = tokens.map((token) => {
+        const tokenRegex = new RegExp(escapeRegex(token), "i");
+        return {
+          $or: [
+            { name: tokenRegex },
+            { shortDescription: tokenRegex },
+            { description: tokenRegex },
+            { material: tokenRegex },
+            { tags: tokenRegex },
+            { "colors.name": tokenRegex },
+            { gender: tokenRegex },
+          ],
+        };
+      });
+
+      const phraseOr: Filter<ProductDocument>[] = [
+        { name: fullRegex },
+        { slug: fullRegex },
+        { shortDescription: fullRegex },
+        { tags: fullRegex },
+        { $and: tokenAndClauses },
+      ];
+      if (matchingCategoryIds.length > 0) {
+        phraseOr.push({ categoryId: { $in: matchingCategoryIds } });
+      }
+      pushAndCondition(filter, { $or: phraseOr });
+    }
   }
 
   if (query.category) {
@@ -263,10 +327,22 @@ export async function queryActiveProducts(
   const skip = (query.page - 1) * query.limit;
   const sort = mapSortOption(query.sort);
 
-  const [docs, total] = await Promise.all([
+  const [rawDocs, total] = await Promise.all([
     productsCol.find(filter).sort(sort).skip(skip).limit(query.limit).toArray(),
     productsCol.countDocuments(filter),
   ]);
+
+  let docs = rawDocs;
+  if (query.search && query.search.trim().length > 0 && (!query.sort || query.sort === "featured")) {
+    const needle = query.search.trim().toLowerCase();
+    docs = [...rawDocs].sort((a, b) => {
+      const aName = a.name.toLowerCase();
+      const bName = b.name.toLowerCase();
+      const aScore = aName.startsWith(needle) ? 3 : aName.includes(needle) ? 2 : 1;
+      const bScore = bName.startsWith(needle) ? 3 : bName.includes(needle) ? 2 : 1;
+      return bScore - aScore;
+    });
+  }
 
   const totalPages = total === 0 ? 0 : Math.ceil(total / query.limit);
 

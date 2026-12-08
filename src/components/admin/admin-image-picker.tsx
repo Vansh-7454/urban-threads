@@ -54,6 +54,100 @@ function normalizeImageUrlInput(raw: string): string {
   return trimmed;
 }
 
+/**
+ * Automatically normalizes any selected image in the browser before upload:
+ * - Accepts images of any file size (even 15-40 MB camera photos) and compresses
+ *   them cleanly so they always fit well within Vercel's serverless payload limit.
+ * - For `products` and `categories`, center-crops into a uniform 3:4 portrait
+ *   frame (1200x1600) so every uploaded photo matches the rest of the catalog.
+ */
+async function prepareImageForUpload(
+  file: File,
+  folder: "products" | "categories" | "brand",
+): Promise<File> {
+  if (typeof window === "undefined") return file;
+
+  try {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new window.Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("Image decode failed"));
+        el.src = objectUrl;
+      });
+
+      const srcW = img.naturalWidth || img.width;
+      const srcH = img.naturalHeight || img.height;
+      if (!srcW || !srcH) return file;
+
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return file;
+
+      if (folder === "products" || folder === "categories") {
+        // Uniform 3:4 portrait frame (1200x1600) matching all catalog cards & PDP gallery
+        const targetW = 1200;
+        const targetH = 1600;
+        const targetRatio = targetW / targetH;
+        const srcRatio = srcW / srcH;
+
+        let cropW = srcW;
+        let cropH = srcH;
+        let cropX = 0;
+        let cropY = 0;
+
+        if (srcRatio > targetRatio) {
+          // Source is wider than 3:4 -> crop left/right evenly
+          cropW = Math.round(srcH * targetRatio);
+          cropX = Math.round((srcW - cropW) / 2);
+        } else {
+          // Source is taller than 3:4 -> favor upper-center framing for apparel
+          cropH = Math.round(srcW / targetRatio);
+          cropY = Math.round((srcH - cropH) * 0.25);
+        }
+
+        canvas.width = targetW;
+        canvas.height = targetH;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, targetW, targetH);
+      } else {
+        const maxWidth = 1200;
+        const scale = srcW > maxWidth ? maxWidth / srcW : 1;
+        canvas.width = Math.max(1, Math.round(srcW * scale));
+        canvas.height = Math.max(1, Math.round(srcH * scale));
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      }
+
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(
+          (b) => {
+            if (b) {
+              resolve(b);
+            } else {
+              canvas.toBlob((fallback) => resolve(fallback), "image/jpeg", 0.88);
+            }
+          },
+          "image/webp",
+          0.88,
+        );
+      });
+
+      if (!blob || blob.size === 0) return file;
+      const ext = blob.type === "image/webp" ? "webp" : "jpg";
+      const base = file.name.replace(/\.[^.]+$/, "") || "photo";
+      return new File([blob], `${base}.${ext}`, { type: blob.type });
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  } catch {
+    return file;
+  }
+}
+
 export function AdminImageField({
   value,
   onChange,
@@ -79,8 +173,9 @@ export function AdminImageField({
     setUploadError(null);
     setUploading(true);
     try {
+      const preparedFile = await prepareImageForUpload(file, folder);
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", preparedFile);
       formData.append("folder", folder);
 
       const res = await fetch("/api/admin/upload", {
@@ -158,7 +253,7 @@ export function AdminImageField({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/avif"
+            accept="image/*"
             className="hidden"
             onChange={(e) => void handleFileSelected(e.target.files?.[0])}
           />

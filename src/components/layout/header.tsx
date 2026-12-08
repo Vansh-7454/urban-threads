@@ -372,7 +372,7 @@ export function Header({ announcementText: _announcementText }: HeaderProps = {}
           ) : null}
 
           {searchOpen ? (
-            <div className="overflow-hidden border-t border-[#E2E8F0] bg-[#E8F5FC]/65">
+            <div className="overflow-visible border-t border-[#E2E8F0] bg-[#E8F5FC]/95 backdrop-blur-md">
               <div className="mx-auto max-w-3xl px-4 py-3.5 sm:px-6">
                 <SearchBar autoFocus onResultSelect={() => setSearchOpen(false)} />
               </div>

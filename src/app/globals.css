@@ -96,8 +96,8 @@
   --color-lavender: var(--color-soft-blue);
   --color-cherry: var(--color-vibrant-red);
 
-  --font-sans: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
-  --font-serif: var(--font-heading), var(--font-dm-sans), system-ui, sans-serif;
+  --font-sans: var(--font-heading), system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-heading), system-ui, sans-serif;
   --font-display: var(--font-script), cursive, sans-serif;
   --font-script: var(--font-script), cursive, sans-serif;
 }

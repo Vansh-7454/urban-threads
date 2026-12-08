@@ -20,9 +20,11 @@ import type { MediaAssetDocument } from "@/app/api/media/[id]/route";
 
 export const dynamic = "force-dynamic";
 
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB safety ceiling (client auto-resizes any size first)
 const ALLOWED_FOLDERS = new Set(["products", "categories", "brand"]);
 const PUBLIC_ROOT = path.resolve(process.cwd(), "public");
+const CATALOG_TARGET_WIDTH = 1200;
+const CATALOG_TARGET_HEIGHT = 1600; // Uniform 3:4 portrait catalog frame
 
 async function listImagesInDir(
   dirPath: string,
@@ -151,34 +153,40 @@ export async function POST(request: NextRequest) {
     if (rawFile.size <= 0 || rawFile.size > MAX_UPLOAD_BYTES) {
       throw new ServiceError(
         "VALIDATION_ERROR",
-        "Image file must be between 1 byte and 5 MB.",
+        "Unable to process this image file. Please try another photo.",
         400,
       );
     }
 
     const inputBuffer = Buffer.from(await rawFile.arrayBuffer());
 
-    // Validate real image format & optimize to crisp WebP via sharp (rejects SVG/HTML/executables)
+    // Validate real image format & normalize to uniform 3:4 catalog frame (1200x1600) for products/categories
     let optimizedBuffer: Buffer;
     try {
       const img = sharp(inputBuffer, { failOn: "error" });
       const meta = await img.metadata();
       if (
         !meta.format ||
-        !["jpeg", "png", "webp", "avif"].includes(meta.format)
+        !["jpeg", "png", "webp", "avif", "gif", "tiff"].includes(meta.format)
       ) {
         throw new Error("Unsupported format");
       }
 
-      optimizedBuffer = await img
-        .rotate()
-        .resize({ width: 1400, withoutEnlargement: true })
-        .webp({ quality: 84 })
-        .toBuffer();
+      const pipeline = img.rotate();
+      if (folder === "products" || folder === "categories") {
+        pipeline.resize(CATALOG_TARGET_WIDTH, CATALOG_TARGET_HEIGHT, {
+          fit: "cover",
+          position: "attention",
+        });
+      } else {
+        pipeline.resize({ width: 1200, withoutEnlargement: true });
+      }
+
+      optimizedBuffer = await pipeline.webp({ quality: 84 }).toBuffer();
     } catch {
       throw new ServiceError(
         "VALIDATION_ERROR",
-        "Please upload a valid JPG, PNG, WebP, or AVIF image file.",
+        "Please upload a valid image file (JPG, PNG, WebP, or AVIF).",
         400,
       );
     }

@@ -10,7 +10,7 @@ export default async function StoreLayout({
   const settings = await getStoreSettings();
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <Header announcementText={settings.announcementText} />
       <main className="flex-1">{children}</main>
       <Footer

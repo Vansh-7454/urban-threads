@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Caveat, DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
+import { Caveat, Plus_Jakarta_Sans } from "next/font/google";
 import { SITE_CONFIG } from "@/config/site";
 import { getAppUrl } from "@/config/env";
 import { AuthProvider } from "@/context/auth-context";
@@ -8,7 +8,7 @@ import "./globals.css";
 
 const headingFont = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-heading",
   display: "swap",
 });
@@ -17,14 +17,6 @@ const scriptFont = Caveat({
   subsets: ["latin"],
   weight: ["600", "700"],
   variable: "--font-script",
-  display: "swap",
-  preload: false,
-});
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-dm-sans",
   display: "swap",
 });
 
@@ -76,7 +68,7 @@ export default function RootLayout({
   return (
     <html
       lang="en-IN"
-      className={`${headingFont.variable} ${scriptFont.variable} ${dmSans.variable}`}
+      className={`${headingFont.variable} ${scriptFont.variable}`}
     >
       <body className="min-h-screen bg-background text-foreground antialiased">
         <AuthProvider>

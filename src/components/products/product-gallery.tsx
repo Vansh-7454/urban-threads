@@ -28,7 +28,7 @@ export function ProductGallery({
   if (!current) return null;
 
   return (
-    <div className="flex flex-col-reverse gap-4 sm:flex-row">
+    <div className="flex min-w-0 flex-col-reverse gap-3 sm:flex-row sm:gap-4">
       {/* Thumbnails */}
       {images.length > 1 ? (
         <div
@@ -69,7 +69,7 @@ export function ProductGallery({
       ) : null}
 
       {/* Main Editorial Image */}
-      <div className="relative aspect-[3/4] flex-1 overflow-hidden rounded-2xl border border-border bg-surface-muted">
+      <div className="relative aspect-[3/4] w-full min-w-0 flex-1 overflow-hidden rounded-2xl border border-border bg-surface-muted">
         <Image
           key={current.url + resolvedIndex}
           src={current.url}

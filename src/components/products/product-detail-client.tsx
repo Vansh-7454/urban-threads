@@ -135,9 +135,9 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10 xl:gap-14">
         {/* Left: Gallery */}
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-6 xl:col-span-7">
           <ProductGallery
             images={product.images}
             productName={product.name}
@@ -146,7 +146,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
         </div>
 
         {/* Right: Product Purchase Panel */}
-        <div className="lg:col-span-5">
+        <div className="min-w-0 lg:col-span-6 xl:col-span-5">
           <p className="text-[11px] font-medium tracking-[0.2em] text-accent uppercase">
             {product.category.replace("-", " ")} &nbsp;·&nbsp; SKU {product.sku}
           </p>
@@ -224,12 +224,12 @@ export function ProductDetailClient({ product }: { product: Product }) {
           ) : null}
 
           {/* Primary Actions */}
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Button
               size="lg"
               disabled={isOutOfStock || addingToBag}
               onClick={() => void handleAddToCart()}
-              className="flex-1"
+              className="min-w-[160px] flex-1"
             >
               {addingToBag
                 ? "Adding to Bag..."
@@ -244,7 +244,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
               onClick={() => void toggleWishlist(product)}
               aria-pressed={wishlisted}
               className={cn(
-                "border-2",
+                "shrink-0 border-2",
                 wishlisted
                   ? "border-[#EF3D45] bg-[#FCE7E8] text-[#EF3D45]"
                   : "border-[#DCEEF9] hover:border-[#EF3D45] hover:text-[#EF3D45]",
@@ -269,7 +269,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
               <span>Check Delivery Availability</span>
             </div>
 
-            <form onSubmit={handleCheckPincode} className="mt-3 flex gap-2">
+            <form onSubmit={handleCheckPincode} className="mt-3 flex min-w-0 gap-2">
               <input
                 type="text"
                 inputMode="numeric"
@@ -281,7 +281,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
                 }}
                 placeholder="Enter 6-digit Indian PIN code"
                 aria-label="Enter 6-digit Indian PIN code"
-                className="min-w-0 flex-1 border border-border bg-background px-3 py-2 text-sm text-primary placeholder:text-muted/70 focus:border-primary focus:outline-none"
+                className="w-full min-w-0 flex-1 border border-border bg-background px-3 py-2 text-sm text-primary placeholder:text-muted/70 focus:border-primary focus:outline-none"
               />
               <Button type="submit" variant="outline" size="sm" className="shrink-0">
                 Check
